@@ -280,6 +280,32 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 #pdfview .pv-hint{display:none;background:#ffd900;color:#222;font-size:12.5px;text-align:center;padding:4px 8px}
 #pdfview.hlon .pv-hint{display:block}
 @media (max-width:640px){#pdfview .pv-bar{gap:4px;padding:6px}#pdfview .pv-bar .iconbtn{padding:7px 9px}#pdfview .pv-t{font-size:13px}}
+#pdfview .pv-sync{font-size:11.5px;color:var(--text-muted);white-space:nowrap}
+#pdfview .pv-tools{flex-wrap:wrap}#pdfview .pv-sp{flex:1}
+#pdfview [data-a].on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#pdfview [data-a="hl"].on{background:#ffd900;color:#222;border-color:#c9a800}
+#pdfview .pv-mine{flex:1;overflow:auto;background:var(--surface-0);padding:10px 12px 60px}#pdfview .pv-mine[hidden],#pdfview .pv-sc[hidden]{display:none}
+#pdfview.mineon .pv-pg,#pdfview.mineon [data-a="in"],#pdfview.mineon [data-a="out"],#pdfview.mineon [data-a="hl"],#pdfview.mineon [data-a="note"]{display:none}
+#pdfview .pv-mine .pv-msg{color:var(--text-secondary)}
+.mn-head{max-width:860px;margin:0 auto 8px;font-size:13px;color:var(--text-secondary)}
+.mn-pg{max-width:860px;margin:0 auto 14px}
+.mn-lab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--text-primary);font-size:13px}
+.mn-lab .iconbtn{padding:3px 10px;font-size:12.5px}
+.mn-crop{background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:6px;min-height:28px}
+.mn-crop canvas{display:block;max-width:100%;height:auto}
+.mn-note{background:#fffdf3;color:#222;border:1px solid #e6dfbd;border-radius:6px;padding:8px 10px;margin-bottom:6px}
+.mn-note .mn-nl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#8a7a2e}
+.mn-note p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.mn-note canvas{display:block;width:100%}
+#pdfview .pg.note{height:auto!important;background:#fffdf3;color:#222;padding:8px 10px 10px;box-sizing:border-box}
+#pdfview .pg.note .nt-h{display:flex;gap:8px;align-items:center;font-size:12.5px;margin-bottom:6px;color:#6b5f22}
+#pdfview .pg.note .nt-h i{flex:1}#pdfview .pg.note .nt-h .iconbtn{padding:3px 8px;font-size:12px;background:#fff;color:#444;border-color:#d8d2b0}
+#pdfview .pg.note textarea{width:100%;box-sizing:border-box;border:1px solid #e0d9b4;border-radius:6px;background:#fff;color:#222;font:inherit;font-size:15px;padding:6px 8px;resize:vertical}
+#pdfview .pg.note canvas{margin-top:6px;border:1px dashed #d8d2b0;border-radius:6px;background:#fff;height:auto;z-index:auto}
+#pdfview.hlon .pg.note canvas{touch-action:none;cursor:crosshair;border-style:solid;border-color:#c9a800}
+#pdfview.hlon .pg.note{touch-action:auto}
+#pdfview .pg.note span{position:static;display:inline;color:inherit;font-size:inherit}
+.bk-mk{border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:600;padding:0;cursor:pointer;text-decoration:underline}
+@media (max-width:640px){#pdfview .pv-tools [data-a="in"],#pdfview .pv-tools [data-a="out"]{display:none}#pdfview .pv-tools .iconbtn{padding:7px 9px;font-size:13.5px}#pdfview .pv-sync{max-width:38%;overflow:hidden;text-overflow:ellipsis}}
 #pdfview .pv-msg{color:#eee;text-align:center;padding:30vh 20px;font-size:15px}
 .bk-msg{font-size:12px;color:#c0392b;margin:-2px 0 8px 50px}
 </style>
@@ -309,13 +335,13 @@ window.__initBooks = function (api) {
     try { const t = await api.text('books/index.json'); st.idx = JSON.parse(t); try { localStorage.setItem('upscBooksIdx', t); } catch (e) {} }
     catch (e) { try { st.idx = JSON.parse(localStorage.getItem('upscBooksIdx')); } catch (x) {} if (!st.idx) st.loadErr = e.message; }
     if (st.idx) { let s = null; try { s = localStorage.getItem('upscBooksSubj'); } catch (e) {} st.subj = st.idx.subjects.includes(s) ? s : st.idx.subjects[0]; }
-    await refreshSaved();
+    await refreshSaved(); syncList();
   }
   function card(b) {
     const saved = st.saved.has(b.path), busy = st.busy[b.path];
     const meta = [b.cls ? 'Class ' + b.cls : '', b.pages ? b.pages + ' pages' : '', mb(b.bytes)].filter(Boolean).join(' · ');
     return `<div class="bk"><div class="bk-badge">${b.cls ? '<div><small>Class</small>' + b.cls + '</div>' : 'PDF'}</div>
-      <div class="bk-info"><b>${esc(b.title)}</b><span>${esc(meta)}${saved ? ' · <span class="ok">saved on this device</span>' : ''}</span></div>
+      <div class="bk-info"><b>${esc(b.title)}</b><span>${esc(meta)}${saved ? ' · <span class="ok">saved on this device</span>' : ''}${marks(loadDoc(b.path)) ? ` · <button class="bk-mk" data-mine="${esc(b.path)}">🖍 ${marks(loadDoc(b.path))} mark${marks(loadDoc(b.path)) === 1 ? '' : 's'}</button>` : ''}</span></div>
       <div class="bk-act">${saved ? `<button class="bk-x" data-rm="${esc(b.path)}" title="Remove from this device">✕</button><button class="bk-btn" data-read="${esc(b.path)}">Read</button>`
         : `<button class="bk-btn" data-get="${esc(b.path)}" ${busy != null ? 'disabled' : ''}>${busy != null ? busy + '%' : 'Read'}</button>`}</div></div>
       ${st.err[b.path] ? `<div class="bk-msg">${esc(st.err[b.path])}</div>` : ''}`;
@@ -344,7 +370,7 @@ window.__initBooks = function (api) {
     const n = view.querySelector('.bk-subj'); if (n) n.scrollLeft = left;
     if (hadFocus) { const i = view.querySelector('#bkq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
-  async function getBook(path) {
+  async function getBook(path, mineFirst) {
     const b = st.idx.books.find(x => x.path === path); st.busy[path] = 0; delete st.err[path]; draw();
     try {
       const r = await api.resp(path), rd = r.body.getReader(), chunks = []; let got = 0, last = 0;
@@ -353,7 +379,7 @@ window.__initBooks = function (api) {
       const blob = new Blob(chunks, { type: 'application/pdf' });
       if (hasCache) { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         await (await caches.open(CK)).put(key(path), new Response(blob, { headers: { 'content-type': 'application/pdf' } })); st.saved.add(path); }
-      delete st.busy[path]; draw(); if (view.hidden === false) openReader(blob, b);
+      delete st.busy[path]; draw(); if (view.hidden === false) openReader(blob, b, mineFirst);
     } catch (e) { delete st.busy[path]; st.err[path] = /quota/i.test(e.name + e.message) ? 'Not enough free space on this device.' : 'Download failed: ' + e.message; draw(); }
   }
   function openBlob(blob, b) {
@@ -362,47 +388,101 @@ window.__initBooks = function (api) {
     if (matchMedia('(pointer:coarse)').matches) a.download = (b.cls ? 'Class ' + b.cls + ' - ' : '') + b.title.replace(/[\\/:*?"<>|]/g, '') + '.pdf'; else a.target = '_blank';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
   }
+  // ---- notes store: one small JSON per book (last page, highlights, note pages), kept on this device and,
+  //      when the token can write, in the repo under userdata/books/ so every device sees the same marks ----
+  const docKey = p => 'upscBookDoc:' + p, remoteName = p => 'userdata/books/' + p.replace(/^books\//, '').replace(/\.pdf$/, '').replace(/\//g, '__') + '.json';
+  const emptyDoc = () => ({ v: 1, updated: 0, page: 1, hl: {}, notes: [] });
+  function loadDoc(p) {
+    let d = null; try { d = JSON.parse(localStorage.getItem(docKey(p))); } catch (e) {}
+    if (!d) { d = emptyDoc(); try { const pg = +localStorage.getItem('upscBookPage:' + p); if (pg) d.page = pg; const h = JSON.parse(localStorage.getItem('upscBookHL:' + p)); if (h) { d.hl = h; d.updated = 1; } } catch (e) {} }
+    return Object.assign(emptyDoc(), d);
+  }
+  const marks = d => Object.values(d.hl || {}).reduce((s, a) => s + a.length, 0) + (d.notes || []).length;
+  const shas = {}, timers = {}, dirty = {};
+  function setSync(s) { const el = document.querySelector('#pdfview .pv-sync'); if (el) el.textContent = { ok: '✓ Synced', busy: 'Syncing…', ro: 'Saved on this device only', local: 'Saved on this device (will sync when online)' }[s] || ''; if (el) el.title = s === 'ro' ? 'The access token is read-only, so marks cannot be saved to GitHub.' : ''; }
+  function storeDoc(p, d, wait) { d.updated = Date.now(); try { localStorage.setItem(docKey(p), JSON.stringify(d)); } catch (e) {} dirty[p] = 1; clearTimeout(timers[p]); timers[p] = setTimeout(() => pushDoc(p), wait || 4000); }
+  async function pullDoc(p) {
+    if (api.meta) try { const m = await api.meta(remoteName(p)); if (m && m.text) { shas[p] = m.sha; const r = JSON.parse(m.text), l = loadDoc(p);
+      if ((r.updated || 0) > (l.updated || 0)) { try { localStorage.setItem(docKey(p), JSON.stringify(r)); } catch (e) {} setSync('ok'); } else if ((l.updated || 0) > (r.updated || 0)) { dirty[p] = 1; pushDoc(p); } else setSync('ok'); }
+      else if (m === null && loadDoc(p).updated) { dirty[p] = 1; pushDoc(p); } } catch (e) {}
+    return loadDoc(p);
+  }
+  async function pushDoc(p) {
+    clearTimeout(timers[p]); if (!dirty[p]) return; if (!api.put) { setSync('ro'); return; }
+    const d = loadDoc(p), body = JSON.stringify(d); setSync('busy');
+    try { shas[p] = await api.put(remoteName(p), body, shas[p]); if (loadDoc(p).updated === d.updated) delete dirty[p]; setSync('ok'); }
+    catch (e) {
+      if (e.conflict) { try { const m = await api.meta(remoteName(p)); shas[p] = m && m.sha; const r = m && m.text && JSON.parse(m.text);
+        if (r && r.updated > d.updated) { localStorage.setItem(docKey(p), JSON.stringify(r)); delete dirty[p]; } else { shas[p] = await api.put(remoteName(p), body, shas[p]); delete dirty[p]; } setSync('ok'); } catch (x) { setSync(x.readonly ? 'ro' : 'local'); } }
+      else setSync(e.readonly ? 'ro' : 'local');
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(dirty).forEach(pushDoc); });
+  async function syncList() { // learn about marks made on other devices
+    if (!api.meta || !st.idx) return; try { const m = await api.meta('userdata/books'); if (!m || !m.list) return;
+      for (const b of st.idx.books) if (m.list.includes(remoteName(b.path).split('/').pop())) await pullDoc(b.path); if (!view.hidden && !rd) draw(); } catch (e) {}
+  }
+
   // ---- in-app PDF reader (pdf.js): continuous scroll, pages drawn only when near the screen ----
   let rd = null;
-  function closeReader() { if (!rd) return; const r = rd; rd = null; r.io.disconnect(); r.el.remove(); try { r.pdf.destroy(); } catch (e) {} document.body.style.overflow = ''; }
+  function closeReader() { if (!rd) return; const r = rd; rd = null; r.io.disconnect(); r.el.remove(); try { r.pdf.destroy(); } catch (e) {} document.body.style.overflow = ''; if (r.path) pushDoc(r.path); draw(); }
   window.addEventListener('popstate', closeReader);
-  async function openReader(blob, b) {
+  function inkDraw(cv, strokes, live) { // strokes: arrays of [x,y] as fractions of the canvas
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.lineWidth = 2.2 * dpr; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#17357a';
+    for (const s of live ? strokes.concat([live]) : strokes) { if (!s.length) continue; c.beginPath(); c.moveTo(s[0][0] * cv.width, s[0][1] * cv.height); for (const p of s) c.lineTo(p[0] * cv.width, p[1] * cv.height); if (s.length === 1) c.lineTo(s[0][0] * cv.width + .1, s[0][1] * cv.height); c.stroke(); }
+  }
+  async function openReader(blob, b, mineFirst) {
     if (rd) return;
     const el = document.createElement('div'); el.id = 'pdfview';
-    el.innerHTML = `<div class="pv-bar"><button class="iconbtn" data-a="back">‹ Books</button><span class="pv-t">${esc(b.title)}</span><span class="pv-pg"><input type="number" min="1" inputmode="numeric"> / <span class="pv-n">…</span></span><button class="iconbtn" data-a="out" title="Zoom out">−</button><button class="iconbtn" data-a="in" title="Zoom in">+</button><button class="iconbtn" data-a="hl" title="Highlight: drag across the page to mark it">🖍</button><button class="iconbtn" data-a="save" title="Save a copy to this device's files">⤓</button></div><div class="pv-hint">Highlighting is on: drag across text to mark it, tap a mark to remove it. Tap 🖍 again to scroll.</div><div class="pv-sc"><div class="pv-msg">Opening…</div></div>`;
+    el.innerHTML = `<div class="pv-bar"><button class="iconbtn" data-a="back">‹ Books</button><span class="pv-t">${esc(b.title)}</span><span class="pv-sync"></span></div>
+      <div class="pv-bar pv-tools"><span class="pv-pg"><input type="number" min="1" inputmode="numeric"> / <span class="pv-n">…</span></span><button class="iconbtn" data-a="out" title="Zoom out">−</button><button class="iconbtn" data-a="in" title="Zoom in">+</button><span class="pv-sp"></span>
+      <button class="iconbtn" data-a="hl" title="Mark: drag on a page to highlight, or draw on a note page">🖍 Mark</button><button class="iconbtn" data-a="note" title="Add a blank note page after the current page">＋ Note</button><button class="iconbtn" data-a="mine" title="Show only what you highlighted and your note pages">My marks</button><button class="iconbtn" data-a="save" title="Save a copy of the book to this device's files">⤓</button></div>
+      <div class="pv-hint">Marking is on: drag on a page to highlight (tap a highlight to remove it), or draw on a note page. Tap 🖍 Mark again to scroll.</div>
+      <div class="pv-sc"><div class="pv-msg">Opening…</div></div><div class="pv-mine" hidden></div>`;
     document.querySelector('.viz-root').appendChild(el); document.body.style.overflow = 'hidden';
-    const sc = el.querySelector('.pv-sc'), inp = el.querySelector('input');
-    rd = { el, io: { disconnect() {} }, pdf: { destroy() {} } };
+    const sc = el.querySelector('.pv-sc'), mine = el.querySelector('.pv-mine'), inp = el.querySelector('input'), P = b.path;
+    rd = { el, path: P, io: { disconnect() {} }, pdf: { destroy() {} } };
     try { history.pushState({ pdf: 1 }, ''); } catch (e) {}
-    el.querySelector('.pv-bar').addEventListener('click', e => { const a = e.target.dataset.a; if (a === 'back') { if (history.state && history.state.pdf) history.back(); else closeReader(); } else if (a === 'save') openBlob(blob, b); else if (a === 'in') setZoom(zoom * 1.25); else if (a === 'out') setZoom(zoom / 1.25); else if (a === 'hl') { hlOn = !hlOn; el.classList.toggle('hlon', hlOn); e.target.classList.toggle('on', hlOn); } });
-    let zoom = 1, pdf, ratio = 1.414, cur = 1, hlOn = false, drag = null; const live = new Map(), PK = 'upscBookPage:' + b.path;
+    let zoom = 1, pdf, ratio = 1.414, cur = 1, hlOn = false, drag = null, mineOn = false, pgs = [], doc = loadDoc(P);
+    const live = new Map(), save = wait => storeDoc(P, doc, wait), alive = () => rd && rd.el === el;
+    el.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a || !pdf && a.dataset.a !== 'back') return; const k = a.dataset.a;
+      if (k === 'back') { if (history.state && history.state.pdf) history.back(); else closeReader(); }
+      else if (k === 'save') openBlob(blob, b); else if (k === 'in') setZoom(zoom * 1.25); else if (k === 'out') setZoom(zoom / 1.25);
+      else if (k === 'hl') setMark(!hlOn); else if (k === 'note') addNote(); else if (k === 'mine') setMine(!mineOn);
+      else if (k === 'goto') { setMine(false); pgs[+a.dataset.p - 1].scrollIntoView(); } });
+    function setMark(on) { hlOn = on; el.classList.toggle('hlon', on); el.querySelector('[data-a="hl"]').classList.toggle('on', on); }
     try {
       const lib = await import('./pdfjs/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.min.mjs';
-      pdf = await lib.getDocument({ data: await blob.arrayBuffer() }).promise; if (!rd || rd.el !== el) { pdf.destroy(); return; }
-      rd.pdf = pdf; const p1 = await pdf.getPage(1), v1 = p1.getViewport({ scale: 1 }); ratio = v1.height / v1.width;
+      const got = await Promise.all([lib.getDocument({ data: await blob.arrayBuffer() }).promise, Promise.race([pullDoc(P), new Promise(r => setTimeout(r, 2500))])]);
+      if (!alive()) { got[0].destroy(); return; }
+      pdf = got[0]; rd.pdf = pdf; doc = loadDoc(P); const v1 = (await pdf.getPage(1)).getViewport({ scale: 1 }); ratio = v1.height / v1.width;
     } catch (e) { sc.innerHTML = '<div class="pv-msg">This book could not be opened here (' + esc(e.message) + '). Use ⤓ to save it and open it in a PDF app.</div>'; return; }
     el.querySelector('.pv-n').textContent = pdf.numPages; inp.max = pdf.numPages;
-    const baseW = () => Math.min(sc.clientWidth, 900);
+    const baseW = () => Math.min(sc.clientWidth || el.clientWidth, 900);
     sc.innerHTML = Array.from({ length: pdf.numPages }, (_, i) => `<div class="pg" data-n="${i + 1}"><span>${i + 1}</span></div>`).join('');
-    const pgs = [...sc.children];
-    // highlights: yellow boxes saved per book and page on this device (positions are fractions of the page, so they survive zoom)
-    const HK = 'upscBookHL:' + b.path; let HL = {}; try { HL = JSON.parse(localStorage.getItem(HK)) || {}; } catch (e) {}
-    function paintHL(div) { div.querySelectorAll('.hl').forEach(x => x.remove()); (HL[div.dataset.n] || []).forEach((r, i) => { const d = document.createElement('div'); d.className = 'hl'; d.dataset.i = i; d.style.cssText = `left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%`; div.appendChild(d); }); }
-    Object.keys(HL).forEach(n => pgs[n - 1] && paintHL(pgs[n - 1]));
-    const cl = v => Math.max(0, Math.min(1, v));
-    sc.addEventListener('pointerdown', e => { if (!hlOn) return; const pg = e.target.closest('.pg'); if (!pg) return; const r = pg.getBoundingClientRect(), tmp = document.createElement('div'); tmp.className = 'hl tmp'; pg.appendChild(tmp);
-      drag = { pg, r, x: cl((e.clientX - r.left) / r.width), y: cl((e.clientY - r.top) / r.height), tmp, hit: e.target.classList.contains('hl') ? e.target : null }; try { sc.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
-    sc.addEventListener('pointermove', e => { if (!drag) return; const r = drag.r, x = cl((e.clientX - r.left) / r.width), y = cl((e.clientY - r.top) / r.height);
-      drag.box = [Math.min(x, drag.x), Math.min(y, drag.y), Math.abs(x - drag.x), Math.abs(y - drag.y)]; drag.tmp.style.cssText = `left:${drag.box[0] * 100}%;top:${drag.box[1] * 100}%;width:${drag.box[2] * 100}%;height:${drag.box[3] * 100}%`; });
-    const endHL = () => { if (!drag) return; const d = drag; drag = null; d.tmp.remove(); const n = d.pg.dataset.n;
-      if (d.box && d.box[2] > .02 && d.box[3] > .004) (HL[n] = HL[n] || []).push(d.box.map(v => +v.toFixed(4)));
-      else if (d.hit && HL[n]) { HL[n].splice(+d.hit.dataset.i, 1); if (!HL[n].length) delete HL[n]; } else return;
-      try { localStorage.setItem(HK, JSON.stringify(HL)); } catch (e) {} paintHL(d.pg); };
-    sc.addEventListener('pointerup', endHL); sc.addEventListener('pointercancel', endHL);
-    function size() { const w = Math.round(baseW() * zoom); pgs.forEach(p => { if (!p.dataset.r) { p.style.width = w + 'px'; p.style.height = Math.round(w * ratio) + 'px'; } else { p.style.width = w + 'px'; p.style.height = Math.round(w * p.dataset.r) + 'px'; } }); }
+    pgs = [...sc.children];
+    // --- highlights (yellow boxes; positions are fractions of the page, so they survive zoom and other screens)
+    function paintHL(div) { div.querySelectorAll('.hl').forEach(x => x.remove()); (doc.hl[div.dataset.n] || []).forEach((r, i) => { const d = document.createElement('div'); d.className = 'hl'; d.dataset.i = i; d.style.cssText = `left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%`; div.appendChild(d); }); }
+    Object.keys(doc.hl).forEach(n => pgs[n - 1] && paintHL(pgs[n - 1]));
+    // --- note pages (blank pages of your own, placed after a book page: typed text plus pen drawing)
+    function noteEl(note) {
+      const d = document.createElement('div'); d.className = 'pg note'; d.dataset.id = note.id;
+      d.innerHTML = `<div class="nt-h"><b>My note</b><span>after page ${note.after}</span><i></i><button class="iconbtn" data-n="undo">Undo stroke</button><button class="iconbtn" data-n="del">Delete</button></div><textarea rows="3" placeholder="Type here, or turn on 🖍 Mark and draw below…"></textarea><canvas></canvas>`;
+      const ta = d.querySelector('textarea'); ta.value = note.text || ''; ta.oninput = () => { note.text = ta.value; save(); };
+      d.querySelector('.nt-h').onclick = e => { const k = e.target.dataset.n; if (k === 'undo') { note.strokes.pop(); inkDraw(d.querySelector('canvas'), note.strokes); save(); } else if (k === 'del' && confirm('Delete this note page?')) { doc.notes = doc.notes.filter(x => x.id !== note.id); d.remove(); save(); } };
+      return d;
+    }
+    function placeNote(note) { const after = pgs[Math.min(pgs.length, Math.max(1, note.after)) - 1]; let ref = after; while (ref.nextSibling && ref.nextSibling.classList.contains('note')) ref = ref.nextSibling; const d = noteEl(note); ref.after(d); return d; }
+    doc.notes.forEach(placeNote);
+    const noteEls = () => [...sc.querySelectorAll('.pg.note')], noteOf = d => doc.notes.find(x => x.id === d.dataset.id);
+    function addNote() { if (mineOn) setMine(false); const note = { id: 'n' + Date.now().toString(36), after: cur, text: '', strokes: [], ts: Date.now() }; doc.notes.push(note); const d = placeNote(note); size(); save(); d.scrollIntoView({ block: 'center' }); }
+    function size() { const w = Math.round(baseW() * zoom); pgs.forEach(p => { p.style.width = w + 'px'; p.style.height = Math.round(w * (p.dataset.r || ratio)) + 'px'; });
+      noteEls().forEach(d => { d.style.width = w + 'px'; const cv = d.querySelector('canvas'); cv.style.height = Math.round(w * .9) + 'px'; inkDraw(cv, noteOf(d).strokes); }); }
     async function draw1(div) {
       const n = +div.dataset.n; if (live.has(n)) return; live.set(n, null);
-      const page = await pdf.getPage(n); if (!rd || rd.el !== el || !live.has(n)) return;
+      const page = await pdf.getPage(n); if (!alive() || !live.has(n)) return;
       const w = Math.round(baseW() * zoom), v0 = page.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, 2), vp = page.getViewport({ scale: w / v0.width * dpr });
       div.dataset.r = v0.height / v0.width; div.style.height = Math.round(w * div.dataset.r) + 'px';
       const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
@@ -410,19 +490,60 @@ window.__initBooks = function (api) {
       try { await task.promise; if (live.get(n) && live.get(n).cv === cv) { div.querySelector('canvas')?.remove(); div.appendChild(cv); } } catch (e) {}
     }
     function drop(n) { const x = live.get(n); live.delete(n); if (x) { try { x.task.cancel(); } catch (e) {} x.cv.width = 0; x.cv.remove(); } }
-    const io = new IntersectionObserver(es => { for (const e of es) { const n = +e.target.dataset.n; if (e.isIntersecting) draw1(e.target); }
-      for (const n of [...live.keys()]) if (Math.abs(n - cur) > 4) drop(n); }, { root: sc, rootMargin: '150% 0px' });
+    const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) draw1(e.target); for (const n of [...live.keys()]) if (Math.abs(n - cur) > 4) drop(n); }, { root: sc, rootMargin: '150% 0px' });
     rd.io = io; size(); pgs.forEach(p => io.observe(p));
-    function setZoom(z) { z = Math.max(1, Math.min(4, z)); if (z === zoom) return; const keep = cur; zoom = z; [...live.keys()].forEach(drop); size(); pgs[keep - 1].scrollIntoView(); io.disconnect(); pgs.forEach(p => io.observe(p)); }
+    function setZoom(z) { z = Math.max(1, Math.min(4, z)); if (z === zoom || mineOn) return; const keep = cur; zoom = z; [...live.keys()].forEach(drop); size(); pgs[keep - 1].scrollIntoView(); io.disconnect(); pgs.forEach(p => io.observe(p)); }
     let tick; sc.addEventListener('scroll', () => { if (tick) return; tick = requestAnimationFrame(() => { tick = 0; const mid = sc.scrollTop + sc.clientHeight / 3; let lo = 0, hi = pgs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (pgs[m].offsetTop <= mid) lo = m; else hi = m - 1; }
-      if (cur !== lo + 1) { cur = lo + 1; if (document.activeElement !== inp) inp.value = cur; try { localStorage.setItem(PK, cur); } catch (e) {} } }); });
-    inp.addEventListener('change', () => { const n = Math.max(1, Math.min(pdf.numPages, +inp.value || 1)); pgs[n - 1].scrollIntoView(); inp.blur(); });
-    let resume = 1; try { resume = Math.max(1, Math.min(pdf.numPages, +localStorage.getItem(PK) || 1)); } catch (e) {}
-    inp.value = resume; cur = resume; if (resume > 1) pgs[resume - 1].scrollIntoView();
+      if (cur !== lo + 1) { cur = lo + 1; if (document.activeElement !== inp) inp.value = cur; doc.page = cur; save(45000); } }); });
+    inp.addEventListener('change', () => { const n = Math.max(1, Math.min(pdf.numPages, +inp.value || 1)); if (mineOn) setMine(false); pgs[n - 1].scrollIntoView(); inp.blur(); });
+    // --- marking with finger, pen or mouse
+    const cl = v => Math.max(0, Math.min(1, v));
+    sc.addEventListener('pointerdown', e => { if (!hlOn) return; const cvn = e.target.closest('.pg.note canvas'), pg = e.target.closest('.pg'); if (!pg || (pg.classList.contains('note') && !cvn)) return;
+      const r = (cvn || pg).getBoundingClientRect(), x = cl((e.clientX - r.left) / r.width), y = cl((e.clientY - r.top) / r.height);
+      if (cvn) drag = { ink: [[+x.toFixed(4), +y.toFixed(4)]], cv: cvn, r, note: noteOf(pg) };
+      else { const tmp = document.createElement('div'); tmp.className = 'hl tmp'; pg.appendChild(tmp); drag = { pg, r, x, y, tmp, hit: e.target.classList.contains('hl') ? e.target : null }; }
+      try { sc.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+    sc.addEventListener('pointermove', e => { if (!drag) return; const r = drag.r, x = cl((e.clientX - r.left) / r.width), y = cl((e.clientY - r.top) / r.height);
+      if (drag.ink) { drag.ink.push([+x.toFixed(4), +y.toFixed(4)]); inkDraw(drag.cv, drag.note.strokes, drag.ink); return; }
+      drag.box = [Math.min(x, drag.x), Math.min(y, drag.y), Math.abs(x - drag.x), Math.abs(y - drag.y)]; drag.tmp.style.cssText = `left:${drag.box[0] * 100}%;top:${drag.box[1] * 100}%;width:${drag.box[2] * 100}%;height:${drag.box[3] * 100}%`; });
+    const endMark = () => { if (!drag) return; const d = drag; drag = null;
+      if (d.ink) { d.note.strokes.push(d.ink); inkDraw(d.cv, d.note.strokes); save(); return; }
+      d.tmp.remove(); const n = d.pg.dataset.n;
+      if (d.box && d.box[2] > .02 && d.box[3] > .004) (doc.hl[n] = doc.hl[n] || []).push(d.box.map(v => +v.toFixed(4)));
+      else if (d.hit && doc.hl[n]) { doc.hl[n].splice(+d.hit.dataset.i, 1); if (!doc.hl[n].length) delete doc.hl[n]; } else return;
+      save(); paintHL(d.pg); };
+    sc.addEventListener('pointerup', endMark); sc.addEventListener('pointercancel', endMark);
+    // --- "My marks": only the highlighted pieces and the note pages, in book order
+    let mio = null;
+    function setMine(on) {
+      mineOn = on; el.classList.toggle('mineon', on); el.querySelector('[data-a="mine"]').classList.toggle('on', on); sc.hidden = on; mine.hidden = !on; if (mio) { mio.disconnect(); mio = null; }
+      if (!on) { mine.innerHTML = ''; return; } setMark(false);
+      const pages = [...new Set([...Object.keys(doc.hl).map(Number), ...doc.notes.map(n => n.after)])].sort((a, b) => a - b);
+      if (!pages.length) { mine.innerHTML = '<div class="pv-msg">Nothing marked in this book yet.<br><br>Tap “My marks” again to go back, then use 🖍 Mark to highlight or ＋ Note to add a page of your own.</div>'; return; }
+      mine.innerHTML = `<div class="mn-head">${marks(doc)} mark${marks(doc) === 1 ? '' : 's'} in this book</div>` + pages.map(n => `<section class="mn-pg" data-n="${n}"><div class="mn-lab"><b>Page ${n}</b><button class="iconbtn" data-a="goto" data-p="${n}">Open page ›</button></div><div class="mn-body">${(doc.hl[n] || []).map(() => '<div class="mn-crop"></div>').join('')}</div></section>`).join('');
+      mio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { mio.unobserve(e.target); fill(e.target); } }), { root: mine, rootMargin: '100% 0px' });
+      mine.querySelectorAll('.mn-pg').forEach(s => mio.observe(s));
+    }
+    async function fill(sec) {
+      const n = +sec.dataset.n, rects = doc.hl[n] || [], body = sec.querySelector('.mn-body');
+      if (rects.length) { const page = await pdf.getPage(n); if (!alive() || !mineOn) return;
+        const W = Math.min(mine.clientWidth - 24, 860), dpr = Math.min(window.devicePixelRatio || 1, 2), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: W / v0.width * dpr });
+        const full = document.createElement('canvas'); full.width = Math.floor(vp.width); full.height = Math.floor(vp.height); await page.render({ canvasContext: full.getContext('2d'), viewport: vp }).promise; if (!alive() || !mineOn) return;
+        [...body.querySelectorAll('.mn-crop')].forEach((box, i) => { const r = rects[i]; if (!r) return; const pad = .012, x = Math.max(0, r[0] - pad), y = Math.max(0, r[1] - pad), w = Math.min(1 - x, r[2] + 2 * pad), h = Math.min(1 - y, r[3] + 2 * pad);
+          const c = document.createElement('canvas'); c.width = Math.round(w * full.width); c.height = Math.round(h * full.height); const g = c.getContext('2d'); g.drawImage(full, x * full.width, y * full.height, c.width, c.height, 0, 0, c.width, c.height);
+          g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,221,0,.35)'; g.fillRect((r[0] - x) * full.width, (r[1] - y) * full.height, r[2] * full.width, r[3] * full.height);
+          c.style.width = Math.round(c.width / dpr) + 'px'; box.appendChild(c); });
+        full.width = 0; }
+      for (const note of doc.notes.filter(x => x.after === n)) { const d = document.createElement('div'); d.className = 'mn-note'; d.innerHTML = `<div class="mn-nl">My note</div>${note.text ? `<p>${esc(note.text)}</p>` : ''}${note.strokes.length ? '<canvas></canvas>' : ''}`; body.appendChild(d);
+        const cv = d.querySelector('canvas'); if (cv) { cv.style.height = Math.round(cv.clientWidth * .9) + 'px'; inkDraw(cv, note.strokes); } }
+    }
+    const resume = Math.max(1, Math.min(pdf.numPages, +doc.page || 1)); inp.value = resume; cur = resume; if (resume > 1) pgs[resume - 1].scrollIntoView();
+    setSync(dirty[P] ? 'local' : shas[P] ? 'ok' : ''); if (mineFirst) setMine(true);
   }
   view.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.s) { st.subj = t.dataset.s; st.q = ''; try { localStorage.setItem('upscBooksSubj', st.subj); } catch (x) {} draw(); }
+    else if (t.dataset.mine) { const p = t.dataset.mine, r = st.saved.has(p) && await (await caches.open(CK)).match(key(p)); if (r) openReader(await r.blob(), st.idx.books.find(x => x.path === p), true); else getBook(p, true); }
     else if (t.dataset.get) getBook(t.dataset.get);
     else if (t.dataset.read) { const r = await (await caches.open(CK)).match(key(t.dataset.read)); if (r) openReader(await r.blob(), st.idx.books.find(x => x.path === t.dataset.read)); else { st.saved.delete(t.dataset.read); draw(); } }
     else if (t.dataset.rm) { await (await caches.open(CK)).delete(key(t.dataset.rm)); st.saved.delete(t.dataset.rm); draw(); }
@@ -450,7 +571,7 @@ window.__initBooks = function (api) {
   <p>Your questions and answers live in your private GitHub repository. Enter it once; this phone remembers it. The token is stored only in this browser and is sent only to api.github.com.</p>
   <label for="gh-repo">Repository (owner/name)</label>
   <input id="gh-repo" placeholder="your-username/upsc-data" autocapitalize="off" autocomplete="off" spellcheck="false">
-  <label for="gh-token">Read-only access token</label>
+  <label for="gh-token">Access token</label>
   <input id="gh-token" type="password" placeholder="github_pat_…" autocomplete="off">
   <button id="gh-go">Connect</button>
   <div id="gh-msg"></div>
@@ -475,6 +596,25 @@ window.__initBooks = function (api) {
     if (!r.ok) throw new Error('GitHub error ' + r.status);
     return r;
   }
+  // small JSON files the app itself writes (reading position, highlights, notes): read with their version id, and save back
+  const ghUrl = (c, p) => 'https://api.github.com/repos/' + c.repo + '/contents/' + p.split('/').map(encodeURIComponent).join('/');
+  const ghHead = c => ({ Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+  const b64e = s => { const u = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(o); };
+  const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), ch => ch.charCodeAt(0)));
+  async function ghMeta(c, p) {
+    if (/^https?:/.test(c.repo)) return null;
+    const r = await fetch(ghUrl(c, p), { headers: ghHead(c), cache: 'no-store' });
+    if (r.status === 404) return null; if (!r.ok) throw new Error('GitHub error ' + r.status);
+    const j = await r.json(); return Array.isArray(j) ? { list: j.map(x => x.name) } : { sha: j.sha, text: b64d(j.content || '') };
+  }
+  async function ghPut(c, p, text, sha) {
+    if (/^https?:/.test(c.repo)) { const e = new Error('local test'); e.readonly = true; throw e; }
+    const r = await fetch(ghUrl(c, p), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHead(c)), body: JSON.stringify({ message: 'Update reading notes', content: b64e(text), sha: sha || undefined }) });
+    if (r.status === 403 || r.status === 404 || r.status === 401) { const e = new Error('read-only token'); e.readonly = true; throw e; }
+    if (r.status === 409 || r.status === 422) { const e = new Error('changed elsewhere'); e.conflict = true; throw e; }
+    if (!r.ok) throw new Error('GitHub error ' + r.status);
+    return (await r.json()).content.sha;
+  }
   function status(t) { el('gh-load').hidden = false; el('gh-load').textContent = t; }
   function showSetup(msg) { el('gh-load').hidden = true; el('gh-setup').hidden = false; const c = cfg(); if (c) el('gh-repo').value = c.repo; el('gh-msg').textContent = msg || ''; }
   async function load(c, force) {
@@ -496,11 +636,12 @@ window.__initBooks = function (api) {
     window.__UPSC_DATA = D;
     el('gh-load').hidden = true; el('gh-setup').hidden = true; if (root) root.hidden = false;
     const s = document.createElement('script'); s.textContent = el('appcode').textContent; document.body.appendChild(s);
-    if (window.__initBooks) window.__initBooks({ text: p => ghFetch(c, p), resp: p => ghResp(c, p) });
+    if (window.__initBooks) window.__initBooks({ text: p => ghFetch(c, p), resp: p => ghResp(c, p), meta: p => ghMeta(c, p), put: (p, t, sha) => ghPut(c, p, t, sha) });
     const bar = document.createElement('div'); bar.id = 'gh-bar';
-    bar.innerHTML = 'Data built ' + man.built + (offline ? ' · offline copy' : '') + ' · <a id="gh-refresh">Re-download</a><a id="gh-out">Disconnect this phone</a>';
+    bar.innerHTML = 'Data built ' + man.built + (offline ? ' · offline copy' : '') + ' · <a id="gh-refresh">Re-download</a><a id="gh-tok">Change token</a><a id="gh-out">Disconnect this phone</a>';
     document.body.appendChild(bar);
     el('gh-refresh').onclick = () => { sessionStorage.setItem('upscForce', '1'); location.reload(); };
+    el('gh-tok').onclick = () => { const t = prompt('Paste the new access token (it replaces the one saved on this device):'); if (t && t.trim()) { localStorage.setItem(LS, JSON.stringify({ repo: c.repo, token: t.trim() })); location.reload(); } };
     el('gh-out').onclick = () => { if (confirm('Remove the saved token and downloaded data from this phone?')) { localStorage.removeItem(LS); indexedDB.deleteDatabase('upsc-data'); location.reload(); } };
   }
   el('gh-go').onclick = async () => {
