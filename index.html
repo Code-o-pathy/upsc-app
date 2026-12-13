@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#1f4e79"><title>UPSC Syllabus × PYQ Explorer</title>
+<meta name="claude:search" content="An explorer of the UPSC Civil Services syllabus with previous-year questions filed under each official syllabus heading, for Mains GS I–IV, Prelims GS, CSAT and the Philosophy optional. Browse by syllabus with per-heading counts, year heat strips and rising or falling trends, or read every paper question by question year by year. A hide-answers test mode lets you pick options and score yourself, with explanations and model answers. Similar to a topic-wise PYQ bank, question-paper reader or syllabus tracker.">
+<style>.lvl0 .verb{display:block;font-weight:400;color:var(--text-secondary);font-size:12px}.ex{white-space:pre-line;line-height:1.55}
+</style>
+<style>
+.viz-root{color-scheme:light;
+ --surface-0:#f6f6f4;--surface-1:#ffffff;--surface-2:#f0f0ee;--border:#e2e2de;
+ --text-primary:#191919;--text-secondary:#666666;--text-muted:#8a8a86;
+ --accent:#257de0;--accent-soft:#e8f1fc;
+ --seq-0:#f1f1ef;--seq-1:#cce3fd;--seq-2:#9dc8f7;--seq-3:#6aabf1;--seq-4:#338ced;--seq-5:#2370cd;--seq-6:#0f4a96;
+ --up:#c2410c;--up-soft:#fdeee6;--down:#1b64be;--down-soft:#e8f1fc;--flat:#666;
+ --sel:#fff6d6;}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+ --surface-0:#121212;--surface-1:#191919;--surface-2:#222222;--border:#333;
+ --text-primary:#efefef;--text-secondary:#9c9c9c;--text-muted:#7a7a7a;--accent:#338ced;--accent-soft:#1a2a3f;
+ --seq-0:#262626;--seq-1:#0e3d7e;--seq-2:#1757ac;--seq-3:#2370cd;--seq-4:#338ced;--seq-5:#6aabf1;--seq-6:#b6d5f8;
+ --up:#f08a5d;--up-soft:#3a2418;--down:#6aabf1;--down-soft:#16263a;--sel:#3a3320;}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;
+ --surface-0:#121212;--surface-1:#191919;--surface-2:#222222;--border:#333;
+ --text-primary:#efefef;--text-secondary:#9c9c9c;--text-muted:#7a7a7a;--accent:#338ced;--accent-soft:#1a2a3f;
+ --seq-0:#262626;--seq-1:#0e3d7e;--seq-2:#1757ac;--seq-3:#2370cd;--seq-4:#338ced;--seq-5:#6aabf1;--seq-6:#b6d5f8;
+ --up:#f08a5d;--up-soft:#3a2418;--down:#6aabf1;--down-soft:#16263a;--sel:#3a3320;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{background:var(--surface-0);color:var(--text-primary);height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;background:var(--surface-1);border-bottom:1px solid var(--border)}
+header h1{font-size:16px;margin:0 8px 0 0;font-weight:650}
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:8px}
+.tabs button{border:0;background:transparent;color:var(--text-secondary);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.tabs button.on{background:var(--surface-1);color:var(--text-primary);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.ctl{display:flex;gap:6px;align-items:center;color:var(--text-secondary);font-size:13px}
+select,input[type=search]{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
+input[type=search]{width:220px}
+.iconbtn{border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);border-radius:6px;padding:4px 8px;cursor:pointer;font:inherit;font-size:13px}
+main{flex:1;display:grid;grid-template-columns:minmax(560px,58%) 1fr;min-height:0}
+#tree{overflow:auto;border-right:1px solid var(--border);background:var(--surface-1)}
+#detail{overflow:auto;padding:14px 18px}
+.thead{position:sticky;top:0;z-index:2;background:var(--surface-1);border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr 54px var(--stripw) 86px;gap:10px;padding:6px 12px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;align-items:end}
+.yrs{display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:1fr 54px var(--stripw) 86px;gap:10px;padding:5px 12px;align-items:center;cursor:pointer;border-bottom:1px solid transparent}
+.row:hover{background:var(--surface-2)}
+.row.sel{background:var(--sel)}
+.row .name{display:flex;gap:6px;align-items:flex-start;min-width:0}
+.tw{width:14px;flex:none;color:var(--text-muted);font-size:10px;padding-top:3px;user-select:none}
+.lvl0{background:var(--surface-2);border-top:1px solid var(--border);padding-top:8px;padding-bottom:8px}
+.lvl0 .label{font-weight:700;font-size:14px}
+.lvl1 .label{font-weight:600}
+.verb{display:block;font-weight:400;color:var(--text-secondary);font-size:12px;margin-top:1px}
+.lvl2 .label{color:var(--text-primary)}
+.lvl2 .name{padding-left:16px}
+.lvl1 .name{padding-left:2px}
+.lid{font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums;margin-right:4px}
+.cnt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.cnt small{display:block;font-weight:400;color:var(--text-muted);font-size:11px}
+.strip{display:flex;gap:1px;height:16px}
+.strip i{flex:1;border-radius:2px;background:var(--seq-0);position:relative}
+.strip i:hover{outline:2px solid var(--text-primary);outline-offset:-1px}
+.trend{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;border-radius:5px;padding:1px 6px;justify-self:end}
+.trend.up{color:var(--up);background:var(--up-soft)}
+.trend.down{color:var(--down);background:var(--down-soft)}
+.trend.flat{color:var(--text-muted)}
+.zero .label{color:var(--text-muted)}
+#tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);font-size:12px;padding:5px 8px;border-radius:6px;z-index:9;display:none;max-width:280px}
+.legend{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--text-secondary);padding:8px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.legend .sw{display:inline-flex;gap:1px;vertical-align:middle;margin:0 4px}
+.legend .sw i{width:12px;height:10px;border-radius:2px;display:inline-block}
+h2{font-size:17px;margin:2px 0 2px}
+.crumb{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.verbatim{font-size:13px;color:var(--text-secondary);border-left:3px solid var(--accent);padding:2px 10px;margin:6px 0 12px;background:var(--accent-soft);border-radius:0 6px 6px 0}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+.stat{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 12px;min-width:96px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.chart{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.chart .ttl{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.kids{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.kids .ttl{font-size:12px;color:var(--text-secondary);padding:8px 12px;border-bottom:1px solid var(--border)}
+.kid{display:grid;grid-template-columns:1fr 120px 44px 80px;gap:8px;padding:5px 12px;align-items:center;cursor:pointer;font-size:13px}
+.kid:hover{background:var(--surface-2)}
+.bar{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--seq-4);border-radius:0 4px 4px 0}
+.yearhdr{position:sticky;top:-14px;background:var(--surface-0);padding:8px 0 4px;font-weight:700;font-size:13px;color:var(--text-secondary);z-index:1;display:flex;justify-content:space-between}
+.q{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:8px}
+.q .meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;font-size:11px}
+.chip{border:1px solid var(--border);border-radius:999px;padding:0 7px;color:var(--text-secondary);background:var(--surface-2);white-space:nowrap}
+.chip.paper{color:var(--text-primary);font-weight:600}
+.chip.tag{cursor:pointer}
+.chip.tag:hover{border-color:var(--accent);color:var(--accent)}
+.chip.off{background:transparent}
+.qpath{display:inline-flex;flex-direction:column;gap:2px;margin:2px 0 6px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:11.5px;color:var(--text-secondary);max-width:100%}
+.qpath .pline{cursor:pointer;line-height:1.4}.qpath .pline:hover{color:var(--accent)}.qpath .pline.here{color:var(--text-primary);font-weight:600}
+.qpath .dot{color:var(--text-muted)}
+.q .txt{white-space:pre-wrap}
+.q .opts{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--text-secondary)}
+.q .opts li.ans{color:var(--text-primary);font-weight:600}
+.q details{margin-top:4px;font-size:12px;color:var(--text-secondary)}
+.q details.model{font-size:13px;color:var(--text-primary)}
+.q details.model summary{cursor:pointer;color:var(--text-secondary);font-size:12px;font-weight:600}
+.q details.model .ma{margin-top:6px;padding:10px 12px;background:var(--surface-2);border-radius:6px;line-height:1.55}
+.q details.model .ma p{margin:0 0 6px}.q details.model .ma ul{margin:4px 0 6px;padding-left:18px}.q details.model .ma li{margin:2px 0}
+.q details.model .ma .mnote{font-size:11px;color:var(--text-muted)}
+mark{background:#ffe58a;color:inherit;border-radius:2px}
+.filterbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--text-secondary)}
+.empty{color:var(--text-muted);padding:30px 0;text-align:center}
+.note{font-size:12px;color:var(--text-muted);margin:14px 0}
+.rise{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;margin-bottom:12px}
+.rise .ttl{font-size:12px;color:var(--text-secondary);padding:8px 12px;border-bottom:1px solid var(--border)}
+.rise .cols{display:grid;grid-template-columns:1fr 1fr}
+.rise .cols>div{padding:4px 0}
+.rise .cols>div+div{border-left:1px solid var(--border)}
+.ritem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;cursor:pointer;font-size:13px}
+.ritem .trend,.kid .trend{flex:none;align-self:center}
+.ritem:hover{background:var(--surface-2)}
+.ritem small{color:var(--text-muted)}
+main.read{grid-template-columns:1fr}main.read #tree{display:none}
+#reader{max-width:900px;margin:0 auto;width:100%}
+.rbar{position:sticky;top:0;z-index:2;background:var(--surface-0,var(--bg));padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--text-secondary);border-bottom:1px solid var(--border);margin-bottom:10px}
+.rbar select{max-width:340px}
+.rbar .iconbtn[disabled]{opacity:.4;cursor:default}
+.q .qn{font-weight:700;color:var(--text-muted);margin-right:6px}
+.q .passage{white-space:pre-wrap;background:var(--surface-2);border-left:3px solid var(--seq-3);padding:8px 12px;border-radius:4px;margin:6px 0;font-size:13.5px;line-height:1.55}
+.q details.pas summary{cursor:pointer;font-size:12px;color:var(--text-secondary);font-weight:600}
+.hideans .q .opts li.ans{font-weight:400;color:var(--text-secondary)}
+.hideans .q .opts li .tick{display:none}
+.hideans .q .ansblock{display:none}
+.hideans .q.reveal .opts li.ans{color:var(--text-primary);font-weight:600}.hideans .q.reveal .opts li .tick{display:inline}.hideans .q.reveal .ansblock{display:block}
+.hideans .q .opts li{cursor:pointer;border-radius:4px;padding:1px 4px;margin-left:-4px}.hideans .q:not(.reveal) .opts li:hover{background:var(--surface-2)}
+.q .opts li.pick-ok{background:rgba(46,160,67,.18);color:var(--text-primary)}.q .opts li.pick-bad{background:rgba(218,54,51,.18);color:var(--text-primary);text-decoration:line-through}
+.score{font-size:12px;color:var(--text-secondary);margin-left:8px}
+#ansbtn.on{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.q .showans{display:none;margin-top:4px;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);border-radius:6px;padding:2px 8px;cursor:pointer}
+.hideans .q .showans{display:inline-block}.hideans .q.reveal .showans{display:none}
+@media (max-width:900px){main{grid-template-columns:1fr}#tree{max-height:55vh;border-right:0;border-bottom:1px solid var(--border)}}
+@media (max-width:640px){
+ .viz-root{height:auto;min-height:100vh}
+ main{display:block}#tree{max-height:none;overflow:visible}#detail{overflow:visible;padding:12px}
+ header{gap:8px;padding:8px 10px}header h1{font-size:15px;width:100%}
+ .tabs button{padding:5px 9px}
+ .thead{grid-template-columns:1fr 40px 70px}.thead>div:nth-child(3){display:none}
+ .row{grid-template-columns:1fr 40px 70px;row-gap:4px}
+ .row .strip{grid-column:1 / -1;grid-row:2;height:12px}
+ .row .cnt{grid-column:2;grid-row:1}.row .trend{grid-column:3;grid-row:1}
+ .legend{font-size:11px;gap:6px}
+ #reader .rbar{position:static}
+ .rbar select{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header>
+ <h1>UPSC Syllabus × PYQ Explorer</h1>
+ <div class="tabs" id="tabs"></div>
+ <div class="tabs" id="mode" title="By syllabus: tree with counts and trends. By PYQs: every question in paper order, year by year, filtered by year and heading."><button data-m="tree" class="on">By syllabus</button><button data-m="read">By PYQs</button></div>
+ <div class="ctl">Years <select id="y0"></select>–<select id="y1"></select></div>
+ <div class="ctl">Sort <select id="sort"><option value="syl">Syllabus order</option><option value="cnt">Most asked</option><option value="up">Rising first</option><option value="down">Falling first</option></select></div>
+ <div class="ctl"><input type="search" id="q" placeholder="Search question text…"></div>
+ <button class="iconbtn" id="ansbtn" title="Hide answers to test yourself; each question then gets its own Show answer button">Hide answers</button><span id="score" class="score"></span>
+ <button class="iconbtn" id="expand">Expand all</button>
+ <button class="iconbtn" id="theme" title="Toggle dark mode">◐</button>
+</header>
+<main>
+ <div id="tree"></div>
+ <div id="detail"></div>
+</main>
+<div id="tip"></div>
+</div>
+<style>
+#gh-setup{max-width:420px;margin:8vh auto;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#222}
+#gh-setup h1{font-size:20px;margin:0 0 6px}#gh-setup p{color:#555;margin:6px 0 14px;font-size:13.5px}
+#gh-setup label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+#gh-setup input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c9c9c4;border-radius:8px;font-size:15px}
+#gh-setup button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:#1f4e79;color:#fff;font-size:15px;font-weight:600}
+#gh-msg{margin-top:12px;font-size:13.5px;color:#a33;white-space:pre-line}
+#gh-bar{font:12px system-ui,sans-serif;color:#777;text-align:center;padding:10px 8px 18px}
+#gh-bar a{color:#1f4e79;margin:0 6px;cursor:pointer;text-decoration:underline}
+#gh-load{font:15px system-ui,sans-serif;color:#555;text-align:center;margin-top:30vh}
+</style>
+<div id="gh-load" hidden>Loading…</div>
+<div id="gh-setup" hidden>
+  <h1>UPSC Explorer</h1>
+  <p>Your questions and answers live in your private GitHub repository. Enter it once; this phone remembers it. The token is stored only in this browser and is sent only to api.github.com.</p>
+  <label for="gh-repo">Repository (owner/name)</label>
+  <input id="gh-repo" placeholder="your-username/upsc-data" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <label for="gh-token">Read-only access token</label>
+  <input id="gh-token" type="password" placeholder="github_pat_…" autocomplete="off">
+  <button id="gh-go">Connect</button>
+  <div id="gh-msg"></div>
+</div>
+<script>
+(function () {
+  const LS = 'upscGh', el = id => document.getElementById(id);
+  const cfg = () => { try { return JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { return null; } };
+  const root = document.querySelector('.viz-root'); if (root) root.hidden = true;
+  // tiny IndexedDB key-value store for the downloaded data
+  const db = new Promise((res, rej) => { const r = indexedDB.open('upsc-data', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const idb = (mode, fn) => db.then(d => new Promise((res, rej) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  const get = k => idb('readonly', s => s.get(k)).catch(() => null), put = (k, v) => idb('readwrite', s => s.put(v, k)).catch(() => {});
+  async function ghFetch(c, p) {
+    // a "repo" that starts with http is a plain folder URL (used for local testing)
+    if (/^https?:/.test(c.repo)) { const r = await fetch(c.repo.replace(/\/$/, '') + '/' + p, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }
+    const r = await fetch('https://api.github.com/repos/' + c.repo + '/contents/' + p, { headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' });
+    if (r.status === 401) throw new Error('GitHub rejected the token (expired or mistyped).');
+    if (r.status === 403) throw new Error('GitHub refused access (token lacks "Contents: read" for this repository, or rate limit).');
+    if (r.status === 404) throw new Error('Not found: check the repository name, and that the token covers this repository.');
+    if (!r.ok) throw new Error('GitHub error ' + r.status);
+    return r.text();
+  }
+  function status(t) { el('gh-load').hidden = false; el('gh-load').textContent = t; }
+  function showSetup(msg) { el('gh-load').hidden = true; el('gh-setup').hidden = false; const c = cfg(); if (c) el('gh-repo').value = c.repo; el('gh-msg').textContent = msg || ''; }
+  async function load(c, force) {
+    status('Checking for updates…');
+    let man = null, offline = false;
+    try { man = JSON.parse(await ghFetch(c, 'manifest.json')); await put('manifest', man); }
+    catch (e) { if (e instanceof TypeError) { offline = true; man = await get('manifest'); } else throw e; }
+    if (!man) throw new Error('No connection, and nothing saved on this phone yet.');
+    const exams = {}; let done = 0;
+    await Promise.all(man.files.map(async f => {
+      let rec = force ? null : await get(f.path);
+      if (!rec || rec.hash !== f.hash) {
+        if (offline) { if (!rec) throw new Error('Offline, and "' + f.tab + '" was never downloaded.'); }
+        else { rec = { hash: f.hash, text: await ghFetch(c, f.path) }; await put(f.path, rec); }
+      }
+      exams[f.key] = rec.text; status('Loading… ' + (++done) + ' / ' + man.files.length);
+    }));
+    const D = { about: man.about, exams: {} }; for (const f of man.files) D.exams[f.key] = JSON.parse(exams[f.key]);
+    window.__UPSC_DATA = D;
+    el('gh-load').hidden = true; el('gh-setup').hidden = true; if (root) root.hidden = false;
+    const s = document.createElement('script'); s.textContent = el('appcode').textContent; document.body.appendChild(s);
+    const bar = document.createElement('div'); bar.id = 'gh-bar';
+    bar.innerHTML = 'Data built ' + man.built + (offline ? ' · offline copy' : '') + ' · <a id="gh-refresh">Re-download</a><a id="gh-out">Disconnect this phone</a>';
+    document.body.appendChild(bar);
+    el('gh-refresh').onclick = () => { sessionStorage.setItem('upscForce', '1'); location.reload(); };
+    el('gh-out').onclick = () => { if (confirm('Remove the saved token and downloaded data from this phone?')) { localStorage.removeItem(LS); indexedDB.deleteDatabase('upsc-data'); location.reload(); } };
+  }
+  el('gh-go').onclick = async () => {
+    const c = { repo: el('gh-repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, ''), token: el('gh-token').value.trim() };
+    if (!c.repo || (!/^https?:/.test(c.repo) && !c.token)) { el('gh-msg').textContent = 'Enter both the repository and the token.'; return; }
+    el('gh-setup').hidden = true;
+    try { await ghFetch(c, 'manifest.json'); localStorage.setItem(LS, JSON.stringify(c)); el('gh-token').value = ''; await load(c); } catch (e) { showSetup(e.message); }
+  };
+  window.addEventListener('load', () => {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    const c = cfg(), force = sessionStorage.getItem('upscForce') === '1'; sessionStorage.removeItem('upscForce');
+    if (!c) return showSetup();
+    load(c, force).catch(e => showSetup(e.message));
+  });
+})();
+</script>
+
+<script type="text/plain" id="appcode">
+const D = window.__UPSC_DATA;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// minimal markdown for model answers: paragraphs, "- " bullets, **bold**, *italic*, [[wiki links]] -> plain
+function md(s) {
+  const inl = t => esc(t).replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+  let out = '', ul = false;
+  for (const raw of String(s).split(/\r?\n/)) {
+    const l = raw.trim();
+    const li = l.match(/^[-*•]\s+(.*)$/) || l.match(/^\d+[.)]\s+(.*)$/);
+    if (li) { if (!ul) { out += '<ul>'; ul = true; } out += '<li>' + inl(li[1]) + '</li>'; continue; }
+    if (ul) { out += '</ul>'; ul = false; }
+    if (!l) continue;
+    out += /^\*\*(Notes|In sources):\*\*/.test(l) ? `<p class="mnote">${inl(l)}</p>` : `<p>${inl(l)}</p>`;
+  }
+  return out + (ul ? '</ul>' : '');
+}
+const st = { tab: Object.keys(D.exams)[0], y0: null, y1: null, sort: 'syl', q: '', open: new Set(), sel: null, yearSel: null, mode: 'tree', rYear: null, rHead: '', rOrder: 'new', study: false };
+const SEQ = ['--seq-0','--seq-1','--seq-2','--seq-3','--seq-4','--seq-5','--seq-6'];
+
+// ---------- index ----------
+const EX = {};
+for (const [key, ex] of Object.entries(D.exams)) {
+  const qById = {}; ex.questions.forEach(q => qById[q.id] = q);
+  const nodes = {}; const order = [];
+  (function walk(n, parent, depth) {
+    n.parent = parent; n.depth = depth; nodes[n.id] = n; order.push(n);
+    (n.children || []).forEach(c => walk(c, n, depth + 1));
+  })({ id: 'ROOT', label: ex.title, children: ex.tree }, null, -1);
+  // leaf question sets, then roll up as unions
+  const qset = {};
+  (function roll(n) {
+    const s = new Set(n.q || []);
+    (n.children || []).forEach(c => roll(c).forEach(x => s.add(x)));
+    qset[n.id] = s; return s;
+  })(nodes.ROOT);
+  // per paper-year totals for share normalisation
+  const tot = {};
+  ex.questions.forEach(q => { const k = q.paper + '|' + q.year; tot[k] = (tot[k] || 0) + 1; });
+  EX[key] = { ex, qById, nodes, order, qset, tot, years: ex.years };
+}
+function paperOf(n) { while (n && n.depth > 0) n = n.parent; return n; }
+
+// ---------- controls ----------
+$('#tabs').innerHTML = Object.entries(D.exams).map(([k, e]) => `<button data-k="${k}">${esc(e.tab)}</button>`).join('');
+$('#tabs').onclick = e => { const k = e.target.dataset.k; if (!k) return; st.tab = k; st.sel = null; st.yearSel = null; st.rHead = ''; st.rYear = null; initYears(); render(); };
+function initYears() {
+  const ys = EX[st.tab].years; const opts = ys.map(y => `<option>${y}</option>`).join('');
+  $('#y0').innerHTML = opts; $('#y1').innerHTML = opts;
+  st.y0 = EX[st.tab].ex.defaultFrom || ys[0]; st.y1 = ys[ys.length - 1];
+  $('#y0').value = st.y0; $('#y1').value = st.y1;
+}
+$('#y0').onchange = e => { st.y0 = +e.target.value; if (st.y0 > st.y1) { st.y1 = st.y0; $('#y1').value = st.y1; } render(); };
+$('#y1').onchange = e => { st.y1 = +e.target.value; if (st.y1 < st.y0) { st.y0 = st.y1; $('#y0').value = st.y0; } render(); };
+$('#sort').onchange = e => { st.sort = e.target.value; renderTree(); };
+let qt; $('#q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value.trim().toLowerCase(); render(); }, 180); };
+$('#expand').onclick = () => {
+  const E = EX[st.tab]; const all = E.order.filter(n => n.children && n.children.length && n.depth >= 0);
+  const allOpen = all.every(n => st.open.has(n.id));
+  all.forEach(n => allOpen ? st.open.delete(n.id) : st.open.add(n.id));
+  $('#expand').textContent = allOpen ? 'Expand all' : 'Collapse all'; renderTree();
+};
+$('#theme').onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+// ---------- metrics ----------
+function yearsInRange() { return EX[st.tab].years.filter(y => y >= st.y0 && y <= st.y1); }
+function matchQ(q) { return !st.q || (q.text + ' ' + (q.opts || []).join(' ') + ' ' + (q.passage || '')).toLowerCase().includes(st.q); }
+function metrics(n) {
+  const E = EX[st.tab]; const ys = yearsInRange(); const P = paperOf(n);
+  const per = {}; ys.forEach(y => per[y] = 0);
+  let total = 0;
+  for (const id of E.qset[n.id]) { const q = E.qById[id]; if (q.year in per && matchQ(q)) { per[q.year]++; total++; } }
+  // share of that paper's questions in the year (paper = top-level node); for ROOT use all
+  const share = {};
+  ys.forEach(y => {
+    let t = 0;
+    if (P && P.paperKeys) P.paperKeys.forEach(pk => t += E.tot[pk + '|' + y] || 0);
+    else Object.keys(E.tot).forEach(k => { if (k.endsWith('|' + y)) t += E.tot[k]; });
+    share[y] = t ? per[y] / t : null;
+  });
+  const valid = ys.filter(y => share[y] !== null);
+  const W = Math.min(5, Math.floor(valid.length / 2));
+  let trend = null;
+  if (W >= 2) {
+    const rec = valid.slice(-W), pri = valid.slice(0, -W);
+    const avg = a => a.reduce((s, y) => s + share[y], 0) / a.length;
+    trend = { d: (avg(rec) - avg(pri)) * 100, rec: avg(rec) * 100, pri: avg(pri) * 100, recY: rec[0] + '–' + rec[rec.length - 1], priY: pri[0] + '–' + pri[pri.length - 1] };
+  }
+  const last = ys.slice().reverse().find(y => per[y] > 0) || null;
+  return { per, share, total, trend, last, ys };
+}
+function trendHtml(t) {
+  if (!t) return '<span class="trend flat">–</span>';
+  const d = t.d; const a = Math.abs(d);
+  if (a < 0.5) return `<span class="trend flat" title="Share ${t.priY}: ${t.pri.toFixed(1)}% → ${t.recY}: ${t.rec.toFixed(1)}%">≈ 0</span>`;
+  return `<span class="trend ${d > 0 ? 'up' : 'down'}" title="Share of paper ${t.priY}: ${t.pri.toFixed(1)}% → ${t.recY}: ${t.rec.toFixed(1)}%">${d > 0 ? '▲ +' : '▼ −'}${a.toFixed(1)} pts</span>`;
+}
+function stripHtml(n, m, scaleMax) {
+  return '<div class="strip">' + m.ys.map(y => {
+    const c = m.per[y]; const s = m.share[y];
+    let lvl = 0; if (c > 0) lvl = Math.max(1, Math.min(6, Math.ceil((s / scaleMax) * 6)));
+    return `<i data-n="${n.id}" data-y="${y}" data-c="${c}" data-s="${s === null ? '' : (s * 100).toFixed(1)}" style="background:var(${SEQ[lvl]})"></i>`;
+  }).join('') + '</div>';
+}
+
+// ---------- tree ----------
+function renderTree() {
+  const E = EX[st.tab]; const ys = yearsInRange();
+  const stripw = Math.max(140, Math.min(360, ys.length * 11));
+  const tree = $('#tree'); tree.style.setProperty('--stripw', stripw + 'px');
+  const M = {}; E.order.forEach(n => { if (n.depth >= 0) M[n.id] = metrics(n); });
+  // colour scale per level: max share among nodes of same depth
+  const maxByDepth = {};
+  E.order.forEach(n => { if (n.depth < 0) return; const m = M[n.id]; m.ys.forEach(y => { const s = m.share[y] || 0; maxByDepth[n.depth] = Math.max(maxByDepth[n.depth] || 0, s); }); });
+  const yl = ys.length ? `<div class="yrs"><span>${ys[0]}</span><span>${ys[ys.length - 1]}</span></div>` : '';
+  let h = `<div class="legend"><span>Cell = share of that paper's questions in a year <span class="sw">${SEQ.map(v => `<i style="background:var(${v})"></i>`).join('')}</span> none → most (scale per level)</span><span>Trend = avg share last ${Math.min(5, Math.floor(ys.length / 2))} yrs minus earlier yrs, in % points</span><span>Questions can sit under several headings.</span></div>`;
+  h += `<div class="thead" style="--stripw:${stripw}px"><div>Official syllabus</div><div style="text-align:right">PYQs</div><div>${yl}</div><div style="text-align:right">Trend</div></div>`;
+  const sorter = arr => {
+    if (st.sort === 'syl') return arr;
+    const key = n => { const m = M[n.id]; if (st.sort === 'cnt') return -m.total; const d = m.trend ? m.trend.d : 0; return st.sort === 'up' ? -d : d; };
+    return arr.slice().sort((a, b) => key(a) - key(b));
+  };
+  const rows = [];
+  (function walk(list) {
+    for (const n of sorter(list)) {
+      rows.push(n);
+      if (n.children && n.children.length && (st.open.has(n.id) || st.q)) walk(n.children);
+    }
+  })(E.nodes.ROOT.children);
+  for (const n of rows) {
+    const m = M[n.id]; const kids = n.children && n.children.length;
+    if (st.q && m.total === 0) continue;
+    const tw = kids ? (st.open.has(n.id) || st.q ? '▼' : '▶') : '';
+    h += `<div class="row lvl${Math.min(n.depth, 2)} ${st.sel === n.id ? 'sel' : ''} ${m.total ? '' : 'zero'}" data-id="${n.id}" style="--stripw:${stripw}px">
+      <div class="name"><span class="tw" data-tg="${kids ? n.id : ''}">${tw}</span><div><span class="label">${n.code ? `<span class="lid">${esc(n.code)}</span>` : ''}${esc(n.label)}</span>${n.verbatim && n.verbatim !== n.label && (!n.parent || n.parent.verbatim !== n.verbatim) && n.label !== n.verbatim.replace(/;$/, '') ? `<span class="verb">${esc(n.verbatim)}</span>` : ''}</div></div>
+      <div class="cnt">${m.total}</div>
+      ${stripHtml(n, m, maxByDepth[n.depth] || 1)}
+      ${trendHtml(m.trend)}
+    </div>`;
+  }
+  tree.innerHTML = h;
+}
+$('#tree').addEventListener('click', e => {
+  const tg = e.target.closest('[data-tg]');
+  const cell = e.target.closest('.strip i');
+  const row = e.target.closest('.row'); if (!row) return;
+  const id = row.dataset.id;
+  if (tg && tg.dataset.tg) { st.open.has(id) ? st.open.delete(id) : st.open.add(id); renderTree(); return; }
+  const n = EX[st.tab].nodes[id]; const kids = n.children && n.children.length;
+  // second click on the selected, open row collapses it again
+  if (!cell && kids && st.sel === id && st.open.has(id)) { st.open.delete(id); renderTree(); return; }
+  st.sel = id; st.yearSel = cell ? +cell.dataset.y : null;
+  if (kids && !cell) st.open.add(id);
+  if (matchMedia('(max-width:640px)').matches) setTimeout(() => $('#detail').scrollIntoView({ behavior: 'smooth' }), 0);
+  renderTree(); renderDetail(); $('#detail').scrollTop = 0;
+});
+const tip = $('#tip');
+document.addEventListener('mouseover', e => {
+  const c = e.target.closest('.strip i');
+  if (!c) { tip.style.display = 'none'; return; }
+  const n = EX[st.tab].nodes[c.dataset.n];
+  tip.innerHTML = `<b>${esc(c.dataset.y)}</b> · ${esc(n.label)}<br>${c.dataset.c} question${c.dataset.c == 1 ? '' : 's'}${c.dataset.s ? ` · ${c.dataset.s}% of paper` : ''}<br><span style="opacity:.7">click to list them</span>`;
+  tip.style.display = 'block';
+});
+document.addEventListener('mousemove', e => { if (tip.style.display === 'block') { tip.style.left = Math.min(innerWidth - 290, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; } });
+
+// ---------- detail ----------
+function sparkSvg(m) {
+  const ys = m.ys; if (!ys.length) return '';
+  const W = 560, H = 130, L = 30, R = 8, T = 10, B = 22;
+  const vals = ys.map(y => m.per[y]); const mx = Math.max(1, ...vals);
+  const bw = (W - L - R) / ys.length;
+  const nice = mx <= 4 ? mx : Math.ceil(mx / 2) * 2;
+  let g = '';
+  [0, nice / 2, nice].forEach(v => { const y = T + (H - T - B) * (1 - v / nice); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--border)" stroke-width="1"/><text x="${L - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="var(--text-muted)">${Math.round(v * 10) / 10}</text>`; });
+  ys.forEach((y, i) => {
+    const v = m.per[y]; const h = (H - T - B) * (v / nice); const x = L + i * bw + 1; const w = Math.max(2, bw - 2);
+    const yy = H - B - h; const r = Math.min(4, w / 2, h);
+    if (v > 0) g += `<path d="M${x},${H - B}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + w - r}Q${x + w},${yy} ${x + w},${yy + r}V${H - B}Z" fill="${st.yearSel === y ? 'var(--up)' : 'var(--seq-4)'}"/>`;
+    g += `<rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-yr="${y}" style="cursor:pointer"><title>${y}: ${v} question${v == 1 ? '' : 's'}</title></rect>`;
+    if (ys.length <= 16 || i % 2 === 0 || i === ys.length - 1) g += `<text x="${L + i * bw + bw / 2}" y="${H - 6}" font-size="10" text-anchor="middle" fill="var(--text-muted)">${String(y).slice(2)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block">${g}</svg>`;
+}
+function hl(t) { const s = esc(t); if (!st.q) return s; const i = s.toLowerCase().indexOf(esc(st.q).toLowerCase()); if (i < 0) return s; return s.slice(0, i) + '<mark>' + s.slice(i, i + st.q.length) + '</mark>' + s.slice(i + st.q.length); }
+function renderDetail() {
+  const E = EX[st.tab]; const det = $('#detail');
+  if (st.mode === 'read') { det.innerHTML = readerHtml(); return; }
+  if (!st.sel) { det.innerHTML = overviewHtml(); return; }
+  const n = E.nodes[st.sel]; const m = metrics(n);
+  const crumbs = []; let p = n.parent; while (p && p.depth >= 0) { crumbs.unshift(p.label); p = p.parent; }
+  let h = `<div class="crumb">${esc(E.ex.tab)}${crumbs.length ? ' › ' + crumbs.map(esc).join(' › ') : ''}</div><h2>${n.code ? `<span class="lid">${esc(n.code)}</span>` : ''}${esc(n.label)}</h2>`;
+  if (n.verbatim) h += `<div class="verbatim">Official syllabus: “${esc(n.verbatim)}”</div>`;
+  const yrsAsked = m.ys.filter(y => m.per[y] > 0).length;
+  h += `<div class="stats"><div class="stat"><span>PYQs ${st.y0}–${st.y1}</span><b>${m.total}</b></div><div class="stat"><span>Years asked</span><b>${yrsAsked}/${m.ys.length}</b></div><div class="stat"><span>Last asked</span><b>${m.last || '—'}</b></div><div class="stat"><span>Trend</span><b style="font-size:15px;padding-top:4px">${trendHtml(m.trend)}</b></div></div>`;
+  h += `<div class="chart"><div class="ttl">Questions per year (click a bar to filter)</div>${sparkSvg(m)}</div>`;
+  if (n.children && n.children.length) {
+    const km = n.children.map(c => ({ c, m: metrics(c) })); const mx = Math.max(1, ...km.map(x => x.m.total));
+    const srt = km.slice().sort((a, b) => b.m.total - a.m.total);
+    h += `<div class="kids"><div class="ttl">Inside this heading — where the questions go</div>${srt.map(({ c, m }) => `<div class="kid" data-go="${c.id}"><span>${c.code ? `<span class="lid">${esc(c.code)}</span>` : ''}${esc(c.label)}</span><div class="bar"><i style="width:${(m.total / mx * 100).toFixed(1)}%"></i></div><span class="cnt">${m.total}</span>${trendHtml(m.trend)}</div>`).join('')}</div>`;
+  }
+  // question list
+  const qs = [...E.qset[n.id]].map(id => E.qById[id]).filter(q => q.year >= st.y0 && q.year <= st.y1 && matchQ(q) && (!st.yearSel || q.year === st.yearSel));
+  qs.sort((a, b) => b.year - a.year || a.paper.localeCompare(b.paper) || (parseFloat(a.qno) || 999) - (parseFloat(b.qno) || 999));
+  h += `<div class="filterbar"><b style="color:var(--text-primary)">${qs.length} question${qs.length === 1 ? '' : 's'}</b>${st.yearSel ? `<span class="chip">year ${st.yearSel} <a href="#" id="clry" style="color:inherit">✕</a></span>` : ''}${st.q ? `<span class="chip">matching “${esc(st.q)}”</span>` : ''}</div>`;
+  if (!qs.length) h += '<div class="empty">No questions for this heading in the selected years.</div>';
+  let cy = null, pp = null;
+  for (const q of qs) {
+    if (q.year !== cy) { cy = q.year; pp = null; const k = qs.filter(x => x.year === cy).length; h += `<div class="yearhdr"><span>${cy}</span><span style="font-weight:400">${k}</span></div>`; }
+    h += qHtml(q, n.id, pp); pp = q.pid;
+  }
+  det.innerHTML = h;
+}
+
+// ---------- read-all mode ----------
+function readerHtml() {
+  const E = EX[st.tab];
+  const ys = yearsInRange();
+  if (st.rYear !== 'all' && !ys.includes(+st.rYear)) st.rYear = ys.length ? ys[ys.length - 1] : 'all';
+  // heading filter: papers (depth 0) and syllabus lines (depth 1)
+  const heads = E.order.filter(n => (n.depth >= 0 && n.depth <= 2) || n.id === st.rHead);
+  if (st.rHead && !E.nodes[st.rHead]) st.rHead = '';
+  const opt = (v, l, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${l}</option>`;
+  const headSel = `<select id="rhead">${opt('', 'Whole paper / all headings', st.rHead)}${heads.map(n => opt(n.id, ('\u00a0\u00a0\u00a0'.repeat(Math.max(0, Math.min(n.depth, 3))) + (n.depth && n.code ? n.code + '. ' : '')) + esc(n.label.length > 70 ? n.label.slice(0, 68) + '…' : n.label), st.rHead)).join('')}</select>`;
+  const yearSel = `<select id="ryear">${opt('all', `All years (${st.y0}–${st.y1})`, st.rYear)}${ys.slice().reverse().map(y => opt(y, y, st.rYear)).join('')}</select>`;
+  const pool = st.rHead ? [...E.qset[st.rHead]].map(id => E.qById[id]) : E.ex.questions;
+  const qs = pool.filter(q => q.year >= st.y0 && q.year <= st.y1 && (st.rYear === 'all' || q.year === +st.rYear) && matchQ(q));
+  qs.sort((a, b) => (st.rOrder === 'old' ? a.year - b.year : b.year - a.year) || a.paper.localeCompare(b.paper) || (parseFloat(a.qno) || 999) - (parseFloat(b.qno) || 999) || String(a.qno).localeCompare(String(b.qno)));
+  const yi = st.rYear === 'all' ? -1 : ys.indexOf(+st.rYear);
+  let h = `<div id="reader"><div class="rbar">
+    <button class="iconbtn" id="rprev" ${yi <= 0 ? 'disabled' : ''} title="Previous year">‹</button>${yearSel}<button class="iconbtn" id="rnext" ${yi < 0 || yi >= ys.length - 1 ? 'disabled' : ''} title="Next year">›</button>
+    ${headSel}
+    <select id="rorder">${opt('new', 'Newest first', st.rOrder)}${opt('old', 'Oldest first', st.rOrder)}</select>
+    <b style="color:var(--text-primary);margin-left:auto">${qs.length} question${qs.length === 1 ? '' : 's'}</b></div>`;
+  if (!qs.length) h += '<div class="empty">No questions for this selection.</div>';
+  let cy = null, cp = null, pp = null, i = 0;
+  for (const q of qs) {
+    if (q.year !== cy || q.paper !== cp) { cy = q.year; cp = q.paper; pp = null; i = 0; const k = qs.filter(x => x.year === cy && x.paper === cp).length; h += `<div class="yearhdr"><span>${cy} · ${esc(q.paperLabel || q.paper)}</span><span style="font-weight:400">${k}</span></div>`; }
+    i++; h += qHtml(q, null, pp, q.qno || i); pp = q.pid;
+  }
+  return h + '</div>';
+}
+function setMode(m) {
+  st.mode = m; document.querySelector('main').classList.toggle('read', m === 'read');
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#expand').style.display = $('#sort').parentNode.style.display = m === 'read' ? 'none' : '';
+  render();
+}
+$('#mode').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
+$('#detail').addEventListener('change', e => {
+  if (e.target.id === 'ryear') st.rYear = e.target.value === 'all' ? 'all' : +e.target.value;
+  else if (e.target.id === 'rhead') st.rHead = e.target.value;
+  else if (e.target.id === 'rorder') st.rOrder = e.target.value;
+  else return;
+  renderDetail(); $('#detail').scrollTop = 0;
+});
+$('#detail').addEventListener('click', e => {
+  if (e.target.id === 'rprev' || e.target.id === 'rnext') {
+    const ys = yearsInRange(); const i = ys.indexOf(+st.rYear) + (e.target.id === 'rnext' ? 1 : -1);
+    if (ys[i]) { st.rYear = ys[i]; renderDetail(); $('#detail').scrollTop = 0; }
+  }
+});
+// syllabus path for a question's heading: subtopic · sub-section · section · paper · exam
+const EXAM_NAME = { mains: 'Mains', prelims: 'Prelims', csat: 'Prelims', philosophy: 'Mains Optional' };
+const PAPER_NAME = { mains: q => q.paperLabel.replace('GS-', 'GS-').replace(/-(\d)$/, (m, d) => '-' + ['', 'I', 'II', 'III', 'IV'][d]), prelims: () => 'GS Paper I', csat: () => 'CSAT (Paper II)', philosophy: q => q.paperLabel.replace('Philosophy', 'Philosophy Paper') };
+function pathOf(n, q) {
+  const cut = t => (t = String(t).replace(/\s+/g, ' ').trim()).length > 42 ? t.slice(0, 40).replace(/\s+\S*$/, '') + '…' : t;
+  const parts = []; let p = n;
+  while (p && p.depth >= 0) {
+    if (p.depth === 0 && st.tab === 'mains') break;               // paper node -> replaced by GS number
+    let l = p.label; if (p.depth === 0 && st.tab === 'philosophy') l = l.split(':').pop();
+    parts.push(cut(l)); p = p.parent;
+  }
+  parts.push(PAPER_NAME[st.tab] ? PAPER_NAME[st.tab](q) : q.paperLabel, EXAM_NAME[st.tab] || '');
+  return parts.filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+}
+function qHtml(q, selId, prevPid, num) {
+  const E = EX[st.tab];
+  const pas = q.passage ? (q.pid && q.pid === prevPid ? `<details class="pas"><summary>Passage (same as the question above)</summary><div class="passage">${hl(q.passage)}</div></details>` : `<div class="passage">${hl(q.passage)}</div>`) : '';
+  const paths = (q.tags || []).filter(t => E.nodes[t]).map(t => `<div class="pline${t === selId ? ' here' : ''}" data-go="${t}" title="Go to this heading">${pathOf(E.nodes[t], q).map(esc).join('<span class="dot"> · </span>')}</div>`).join('');
+  const pbox = paths ? `<div class="qpath">${paths}</div>` : '';
+  let opts = '';
+  if (q.opts && q.opts.length) opts = `<ol class="opts" type="a">${q.opts.map((o, i) => `<li class="${q.ans === 'abcd'[i] ? 'ans' : ''}">${'abcd'[i]}) ${hl(o)}${q.ans === 'abcd'[i] ? '<span class="tick"> ✓</span>' : ''}</li>`).join('')}</ol>`;
+  const expl0 = (q.expl ? `<details><summary>Explanation</summary><div class="ex">${esc(q.expl)}</div></details>` : '') + (q.model ? `<details class="model"><summary>Model answer</summary><div class="ma">${md(q.model)}</div></details>` : '');
+  const expl = (q.ans || expl0) ? `<button class="showans">Show answer</button><div class="ansblock">${expl0}</div>` : '';
+  return `<div class="q"><div class="meta"><span class="chip paper">${esc(q.paperLabel || q.paper)}</span><span class="chip">${q.year}</span>${q.qno ? `<span class="chip">Q${esc(q.qno)}</span>` : ''}${q.marks ? `<span class="chip">${esc(q.marks)} marks</span>` : ''}${q.src ? `<span class="chip off" title="${esc(q.srcNote || '')}">${esc(q.src)}</span>` : ''}</div>${pbox}${pas}<div class="txt">${num ? `<span class="qn">${num}.</span>` : ''}${hl(q.text)}</div>${opts}${expl}</div>`;
+}
+function overviewHtml() {
+  const E = EX[st.tab]; const ex = E.ex;
+  let h = `<h2>${esc(ex.title)}</h2><div class="note" style="margin-top:4px">${ex.note || ''}</div>`;
+  h += `<div class="stats"><div class="stat"><span>Questions</span><b>${ex.questions.filter(q => q.year >= st.y0 && q.year <= st.y1).length}</b></div><div class="stat"><span>Years</span><b>${st.y0}–${st.y1}</b></div></div>`;
+  // risers & fallers among leaves (and lines) with enough volume
+  const cands = E.order.filter(n => n.depth >= 1 && !(n.children && n.children.length) ).map(n => ({ n, m: metrics(n) })).filter(x => x.m.trend && x.m.total >= 3);
+  const up = cands.slice().sort((a, b) => b.m.trend.d - a.m.trend.d).slice(0, 10).filter(x => x.m.trend.d > 0);
+  const dn = cands.slice().sort((a, b) => a.m.trend.d - b.m.trend.d).slice(0, 10).filter(x => x.m.trend.d < 0);
+  const item = x => `<div class="ritem" data-go="${x.n.id}"><span>${esc(x.n.label)} <small>${esc(paperOf(x.n).label.split(':')[0])}</small></span>${trendHtml(x.m.trend)}</div>`;
+  h += `<div class="rise"><div class="ttl">Sub-headings gaining and losing share (last 5 years vs earlier, in the selected range; min 3 PYQs)</div><div class="cols"><div>${up.map(item).join('') || '<div class="empty">—</div>'}</div><div>${dn.map(item).join('') || '<div class="empty">—</div>'}</div></div></div>`;
+  // papers summary
+  h += `<div class="kids"><div class="ttl">Papers / sections</div>${E.nodes.ROOT.children.map(c => { const m = metrics(c); return `<div class="kid" data-go="${c.id}"><span>${esc(c.label)}</span><span></span><span class="cnt">${m.total}</span>${trendHtml(m.trend)}</div>`; }).join('')}</div>`;
+  h += `<div class="note">${D.about}</div>`;
+  return h;
+}
+$('#detail').addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go && st.mode === 'read') { const id = go.dataset.go; st.rHead = id; st.rYear = 'all'; renderDetail(); $('#detail').scrollTop = 0; return; }
+  if (go) { const id = go.dataset.go; st.sel = id; st.yearSel = null; let p = EX[st.tab].nodes[id].parent; while (p) { st.open.add(p.id); p = p.parent; } renderTree(); renderDetail(); $('#detail').scrollTop = 0; const r = document.querySelector(`.row[data-id="${CSS.escape(id)}"]`); if (r) r.scrollIntoView({ block: 'center' }); return; }
+  const yr = e.target.closest('[data-yr]'); if (yr) { const y = +yr.dataset.yr; st.yearSel = st.yearSel === y ? null : y; renderDetail(); return; }
+  if (e.target.id === 'clry') { e.preventDefault(); st.yearSel = null; renderDetail(); }
+});
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab));
+  renderTree(); renderDetail();
+}
+function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); try { localStorage.setItem('pyqHideAns', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
+$('#ansbtn').onclick = () => setHide(!st.hide);
+const score = { right: 0, wrong: 0 };
+function showScore() { const el = $('#score'); if (el) el.textContent = score.right + score.wrong ? `Score: ${score.right}/${score.right + score.wrong}` : ''; }
+document.addEventListener('click', e => {
+  if (e.target.classList && e.target.classList.contains('showans')) { e.target.closest('.q').classList.add('reveal'); return; }
+  // practice: click an option while answers are hidden
+  const li = st.hide && e.target.closest && e.target.closest('.q .opts li');
+  if (li) { const q = li.closest('.q'); if (q.classList.contains('reveal')) return;
+    const ok = li.classList.contains('ans'); li.classList.add(ok ? 'pick-ok' : 'pick-bad'); q.classList.add('reveal'); ok ? score.right++ : score.wrong++; showScore(); }
+});
+try { setHide(localStorage.getItem('pyqHideAns') === '1'); } catch (e) { setHide(false); }
+initYears(); render();
+</script>
+</body>
+</html>
