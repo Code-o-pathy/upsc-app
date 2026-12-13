@@ -217,6 +217,128 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 <div id="tip"></div>
 </div>
 <style>
+.viz-root.booksmode main,.viz-root.booksmode .hrow.tools,.viz-root.booksmode .hrow.filters,.viz-root.booksmode #subtabs,.viz-root.booksmode #filtbtn{display:none!important}
+#booksview{flex:1;overflow:auto;min-height:0}#booksview[hidden]{display:none}
+.bk-wrap{max-width:860px;margin:0 auto;padding:14px 16px 40px}
+.bk-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bk-top input{flex:1 1 220px;width:auto}
+.bk-saved{font-size:12px;color:var(--text-muted)}
+.bk-subj{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;position:sticky;top:0;background:var(--surface-0);z-index:2}
+.bk-subj::-webkit-scrollbar{display:none}
+.bk-subj button{flex:none;border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.bk-subj button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.bk-subj button small{opacity:.7;margin-left:4px}
+.bk-src{margin-top:14px}
+.bk-src h3{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);display:flex;align-items:center;gap:8px}
+.bk-src h3 small{font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0}
+.bk-grp{font-size:12px;color:var(--text-muted);margin:10px 0 4px}
+.bk-empty{font-size:13px;color:var(--text-muted);border:1px dashed var(--border);border-radius:8px;padding:12px}
+.bk{display:flex;gap:12px;align-items:center;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.bk-badge{flex:none;width:38px;height:38px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:14px;line-height:1}
+.bk-badge small{display:block;font-size:8px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:1px}
+.bk-info{flex:1;min-width:0}.bk-info b{display:block;font-weight:600;overflow-wrap:anywhere}
+.bk-info span{font-size:12px;color:var(--text-muted)}
+.bk-info .ok{color:#2e9d4d;font-weight:600}
+.bk-act{flex:none;display:flex;gap:6px;align-items:center}
+.bk-btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-width:92px;text-align:center;text-decoration:none}
+.bk-btn.ghost{background:transparent;color:var(--accent)}
+.bk-btn[disabled]{opacity:.7;cursor:default}
+.bk-x{border:0;background:transparent;color:var(--text-muted);font-size:16px;cursor:pointer;padding:4px 6px}
+@media (max-width:640px){#tabs button{padding:8px 6px;font-size:14px;flex:1 1 auto}.bk{gap:10px;padding:10px}.bk-btn{min-width:84px;padding:7px 10px}.bk-wrap{padding:12px 12px 40px}}
+.bk-msg{font-size:12px;color:#c0392b;margin:-2px 0 8px 50px}
+</style>
+<script>
+window.__initBooks = function (api) {
+  const root = document.querySelector('.viz-root'), tabs = document.getElementById('tabs');
+  if (!root || !tabs || document.getElementById('booksview')) return;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
+  const btn = document.createElement('button'); btn.textContent = 'Books'; tabs.appendChild(btn);
+  const view = document.createElement('div'); view.id = 'booksview'; view.hidden = true; root.querySelector('main').after(view);
+  const st = { idx: null, subj: null, q: '', saved: new Set(), busy: {}, err: {} };
+  const CK = 'upsc-books', key = p => '/__book/' + p;
+  const hasCache = 'caches' in window;
+  async function refreshSaved() { st.saved = new Set(); if (!hasCache) return; const c = await caches.open(CK); for (const r of await c.keys()) st.saved.add(decodeURIComponent(new URL(r.url).pathname.replace('/__book/', ''))); }
+  function show(on) {
+    root.classList.toggle('booksmode', on); view.hidden = !on; btn.classList.toggle('on', on);
+    if (on) tabs.querySelectorAll('button').forEach(b => { if (b !== btn) b.classList.remove('on'); });
+    try { localStorage.setItem('upscBooksOpen', on ? '1' : ''); } catch (e) {}
+  }
+  tabs.addEventListener('click', async e => {
+    if (e.target === btn) { e.stopPropagation(); show(true); if (!st.idx) await loadIndex(); draw(); }
+    else if (e.target.dataset && e.target.dataset.k && root.classList.contains('booksmode')) show(false);
+  }, true);
+  async function loadIndex() {
+    view.innerHTML = '<div class="bk-wrap"><div class="bk-empty">Loading the book list…</div></div>';
+    try { const t = await api.text('books/index.json'); st.idx = JSON.parse(t); try { localStorage.setItem('upscBooksIdx', t); } catch (e) {} }
+    catch (e) { try { st.idx = JSON.parse(localStorage.getItem('upscBooksIdx')); } catch (x) {} if (!st.idx) st.loadErr = e.message; }
+    if (st.idx) { let s = null; try { s = localStorage.getItem('upscBooksSubj'); } catch (e) {} st.subj = st.idx.subjects.includes(s) ? s : st.idx.subjects[0]; }
+    await refreshSaved();
+  }
+  function card(b) {
+    const saved = st.saved.has(b.path), busy = st.busy[b.path];
+    const meta = [b.cls ? 'Class ' + b.cls : '', b.pages ? b.pages + ' pages' : '', mb(b.bytes)].filter(Boolean).join(' · ');
+    return `<div class="bk"><div class="bk-badge">${b.cls ? '<div><small>Class</small>' + b.cls + '</div>' : 'PDF'}</div>
+      <div class="bk-info"><b>${esc(b.title)}</b><span>${esc(meta)}${saved ? ' · <span class="ok">saved on this device</span>' : ''}</span></div>
+      <div class="bk-act">${saved ? `<button class="bk-x" data-rm="${esc(b.path)}" title="Remove from this device">✕</button><button class="bk-btn ghost" data-open="${esc(b.path)}">Open</button>`
+        : `<button class="bk-btn" data-get="${esc(b.path)}" ${busy != null ? 'disabled' : ''}>${busy != null ? busy + '%' : 'Download'}</button>`}</div></div>
+      ${st.err[b.path] ? `<div class="bk-msg">${esc(st.err[b.path])}</div>` : ''}`;
+  }
+  function draw() {
+    if (!st.idx) { view.innerHTML = `<div class="bk-wrap"><div class="bk-empty">Could not load the book list. ${esc(st.loadErr || '')}</div></div>`; return; }
+    const I = st.idx, q = st.q.toLowerCase();
+    const inSubj = I.books.filter(b => q ? (b.title + ' ' + b.subject + ' class ' + b.cls).toLowerCase().includes(q) : b.subject === st.subj);
+    const savedBytes = I.books.filter(b => st.saved.has(b.path)).reduce((s, b) => s + b.bytes, 0);
+    let h = `<div class="bk-wrap"><div class="bk-top"><input type="search" id="bkq" placeholder="Search all books…" value="${esc(st.q)}"><span class="bk-saved">${st.saved.size ? st.saved.size + ' saved on this device · ' + mb(savedBytes) : 'Downloaded books stay on this device for offline reading'}</span></div>`;
+    h += '<div class="bk-subj">' + I.subjects.map(s => `<button data-s="${esc(s)}" class="${!q && s === st.subj ? 'on' : ''}">${esc(s.replace(' (integrated)', ''))}<small>${I.books.filter(b => b.subject === s).length}</small></button>`).join('') + '</div>';
+    for (const src of I.sources) {
+      const list = inSubj.filter(b => b.source === src); if (q && !list.length) continue;
+      h += `<section class="bk-src"><h3>${esc(src === 'Standard' ? 'Standard books' : src)} <small>${list.length || ''}</small></h3>`;
+      if (!list.length) h += `<div class="bk-empty">No ${src === 'NCERT' ? 'NCERT' : src === 'Standard' ? 'standard' : 'other'} books added for ${esc(st.subj)} yet.</div>`;
+      else if (src === 'NCERT' && !q) {
+        const hi = list.filter(b => b.cls >= 11).sort((a, b) => a.cls - b.cls || a.title.localeCompare(b.title)), lo = list.filter(b => !(b.cls >= 11)).sort((a, b) => (a.cls || 0) - (b.cls || 0) || a.title.localeCompare(b.title));
+        if (hi.length) h += '<div class="bk-grp">Class 11–12</div>' + hi.map(card).join('');
+        if (lo.length) h += '<div class="bk-grp">Class 6–10</div>' + lo.map(card).join('');
+      } else h += list.map(card).join('');
+      h += '</section>';
+    }
+    if (q && !inSubj.length) h += '<div class="bk-empty" style="margin-top:14px">No book matches that search.</div>';
+    const sc = view.querySelector('.bk-subj'), left = sc ? sc.scrollLeft : 0, hadFocus = document.activeElement && document.activeElement.id === 'bkq';
+    view.innerHTML = h + '</div>';
+    const n = view.querySelector('.bk-subj'); if (n) n.scrollLeft = left;
+    if (hadFocus) { const i = view.querySelector('#bkq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  }
+  async function getBook(path) {
+    const b = st.idx.books.find(x => x.path === path); st.busy[path] = 0; delete st.err[path]; draw();
+    try {
+      const r = await api.resp(path), rd = r.body.getReader(), chunks = []; let got = 0, last = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length;
+        const p = Math.min(99, Math.floor(got / b.bytes * 100)); if (p !== last) { last = p; st.busy[path] = p; const el = view.querySelector(`[data-get="${CSS.escape(path)}"]`); if (el) el.textContent = p + '%'; } }
+      const blob = new Blob(chunks, { type: 'application/pdf' });
+      if (hasCache) { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        await (await caches.open(CK)).put(key(path), new Response(blob, { headers: { 'content-type': 'application/pdf' } })); st.saved.add(path); }
+      delete st.busy[path]; draw(); if (!hasCache) openBlob(blob, b);
+    } catch (e) { delete st.busy[path]; st.err[path] = /quota/i.test(e.name + e.message) ? 'Not enough free space on this device.' : 'Download failed: ' + e.message; draw(); }
+  }
+  function openBlob(blob, b) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+    // phones hand PDFs to the PDF reader app, so give the file its proper name; desktops open it in a new tab
+    if (matchMedia('(pointer:coarse)').matches) a.download = (b.cls ? 'Class ' + b.cls + ' - ' : '') + b.title.replace(/[\\/:*?"<>|]/g, '') + '.pdf'; else a.target = '_blank';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
+  }
+  view.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.s) { st.subj = t.dataset.s; st.q = ''; try { localStorage.setItem('upscBooksSubj', st.subj); } catch (x) {} draw(); }
+    else if (t.dataset.get) getBook(t.dataset.get);
+    else if (t.dataset.open) { const r = await (await caches.open(CK)).match(key(t.dataset.open)); if (r) openBlob(await r.blob(), st.idx.books.find(x => x.path === t.dataset.open)); else { st.saved.delete(t.dataset.open); draw(); } }
+    else if (t.dataset.rm) { await (await caches.open(CK)).delete(key(t.dataset.rm)); st.saved.delete(t.dataset.rm); draw(); }
+  });
+  let qt; view.addEventListener('input', e => { if (e.target.id === 'bkq') { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value.trim(); draw(); }, 150); } });
+  let was = ''; try { was = localStorage.getItem('upscBooksOpen'); } catch (e) {}
+  if (was === '1') btn.click();
+};
+</script>
+<style>
 .viz-root[hidden]{display:none!important}
 #gh-setup{max-width:420px;margin:8vh auto;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#222}
 #gh-setup h1{font-size:20px;margin:0 0 6px}#gh-setup p{color:#555;margin:6px 0 14px;font-size:13.5px}
@@ -248,15 +370,16 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
   const db = new Promise((res, rej) => { const r = indexedDB.open('upsc-data', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const idb = (mode, fn) => db.then(d => new Promise((res, rej) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
   const get = k => idb('readonly', s => s.get(k)).catch(() => null), put = (k, v) => idb('readwrite', s => s.put(v, k)).catch(() => {});
-  async function ghFetch(c, p) {
+  const ghFetch = async (c, p) => (await ghResp(c, p)).text();
+  async function ghResp(c, p) {
     // a "repo" that starts with http is a plain folder URL (used for local testing)
-    if (/^https?:/.test(c.repo)) { const r = await fetch(c.repo.replace(/\/$/, '') + '/' + p, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }
-    const r = await fetch('https://api.github.com/repos/' + c.repo + '/contents/' + p, { headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' });
+    if (/^https?:/.test(c.repo)) { const r = await fetch(c.repo.replace(/\/$/, '') + '/' + p, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; }
+    const r = await fetch('https://api.github.com/repos/' + c.repo + '/contents/' + p.split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' });
     if (r.status === 401) throw new Error('GitHub rejected the token (expired or mistyped).');
     if (r.status === 403) throw new Error('GitHub refused access (token lacks "Contents: read" for this repository, or rate limit).');
     if (r.status === 404) throw new Error('Not found: check the repository name, and that the token covers this repository.');
     if (!r.ok) throw new Error('GitHub error ' + r.status);
-    return r.text();
+    return r;
   }
   function status(t) { el('gh-load').hidden = false; el('gh-load').textContent = t; }
   function showSetup(msg) { el('gh-load').hidden = true; el('gh-setup').hidden = false; const c = cfg(); if (c) el('gh-repo').value = c.repo; el('gh-msg').textContent = msg || ''; }
@@ -279,6 +402,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
     window.__UPSC_DATA = D;
     el('gh-load').hidden = true; el('gh-setup').hidden = true; if (root) root.hidden = false;
     const s = document.createElement('script'); s.textContent = el('appcode').textContent; document.body.appendChild(s);
+    if (window.__initBooks) window.__initBooks({ text: p => ghFetch(c, p), resp: p => ghResp(c, p) });
     const bar = document.createElement('div'); bar.id = 'gh-bar';
     bar.innerHTML = 'Data built ' + man.built + (offline ? ' · offline copy' : '') + ' · <a id="gh-refresh">Re-download</a><a id="gh-out">Disconnect this phone</a>';
     document.body.appendChild(bar);
