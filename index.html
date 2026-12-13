@@ -1019,7 +1019,7 @@ document.addEventListener('click', e => {
   if (li) { const q = li.closest('.q'); if (q.classList.contains('reveal')) return;
     const ok = li.classList.contains('ans'); li.classList.add(ok ? 'pick-ok' : 'pick-bad'); q.classList.add('reveal'); ok ? score.right++ : score.wrong++; showScore(); }
 });
-try { setHide(localStorage.getItem('pyqHideAns') === '1'); } catch (e) { setHide(false); }
+try { setHide(localStorage.getItem('pyqHideAns') !== '0'); } catch (e) { setHide(true); }
 initYears(); render();
 </script>
 </body>
