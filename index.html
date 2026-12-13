@@ -191,6 +191,24 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  .q{padding:11px 12px}.q .opts{font-size:14px}.q .opts li{padding:3px 4px}
  .yearhdr{top:0}
 }
+/* phone: syllabus list and question page are two separate screens */
+#mback{display:none}.row.allrow{display:none}
+@media (max-width:640px){
+ .viz-root.mdetail header,.viz-root.mdetail #tree{display:none}
+ .viz-root.mdetail #mback{display:flex;position:sticky;top:0;z-index:5;gap:8px;align-items:center;padding:8px 10px;background:var(--surface-1);border-bottom:1px solid var(--border)}
+ #mback .mt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14px}
+ #mbackbtn{font-weight:600;color:var(--accent);border-color:var(--accent)}
+ #mans.on{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+ .row{padding-top:9px;padding-bottom:9px}
+ .tw{width:22px;font-size:12px;text-align:center}
+ .row.leaf{position:relative;padding-right:26px}
+ .row.leaf::after{content:'›';position:absolute;right:10px;top:7px;font-size:18px;color:var(--text-muted)}
+ .row.allrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 10px 6px 34px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);font-weight:600;font-size:13.5px;background:var(--accent-soft)}
+ .row.allrow b{font-size:18px;line-height:1}
+ .legend span:nth-child(n+2){display:none}
+ .yearhdr{top:46px}
+ .viz-root:not(.mdetail) #detail{border-top:6px solid var(--surface-2)}
+}
 </style>
 </head>
 <body>
@@ -210,6 +228,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  <button class="iconbtn" id="expand">Expand all</button>
  </div>
 </header>
+<div id="mback"><button class="iconbtn" id="mbackbtn">‹ Syllabus</button><span class="mt" id="mtitle"></span><button class="iconbtn" id="mans">Hide answers</button></div>
 <main>
  <div id="tree"></div>
  <div id="detail"></div>
@@ -469,6 +488,18 @@ for (const [key, ex] of Object.entries(D.exams)) {
 }
 function paperOf(n) { while (n && n.depth > 0) n = n.parent; return n; }
 
+// ---------- phone navigation: list screen -> question screen ----------
+const isPhone = () => matchMedia('(max-width:640px)').matches;
+let mScroll = 0;
+function mOpen() {
+  if (!st.mpage) { mScroll = window.scrollY; st.mpage = true; try { history.pushState({ m: 1 }, ''); } catch (e) {} }
+  document.querySelector('.viz-root').classList.add('mdetail'); window.scrollTo(0, 0);
+}
+function mClose() { if (!st.mpage) return; st.mpage = false; document.querySelector('.viz-root').classList.remove('mdetail'); renderDetail(); window.scrollTo(0, mScroll); }
+window.addEventListener('popstate', mClose);
+$('#mbackbtn').onclick = () => { if (history.state && history.state.m) history.back(); else mClose(); };
+$('#mans').onclick = () => $('#ansbtn').click();
+
 // ---------- controls ----------
 // the three optional subjects share one "Optional" tab with a subject picker under it
 const OPT = ['philosophy', 'sociology', 'anthropology'].filter(k => D.exams[k]);
@@ -574,12 +605,13 @@ function renderTree() {
     const m = M[n.id]; const kids = n.children && n.children.length;
     if (st.q && m.total === 0) continue;
     const tw = kids ? (st.open.has(n.id) || st.q ? '▼' : '▶') : '';
-    h += `<div class="row lvl${Math.min(n.depth, 2)} ${st.sel === n.id ? 'sel' : ''} ${m.total ? '' : 'zero'}" data-id="${n.id}" style="--stripw:${stripw}px">
+    h += `<div class="row lvl${Math.min(n.depth, 2)} ${st.sel === n.id ? 'sel' : ''} ${m.total ? '' : 'zero'} ${kids ? '' : 'leaf'}" data-id="${n.id}" style="--stripw:${stripw}px">
       <div class="name"><span class="tw" data-tg="${kids ? n.id : ''}">${tw}</span><div><span class="label">${n.code ? `<span class="lid">${esc(n.code)}</span>` : ''}${esc(n.label)}</span>${n.verbatim && n.verbatim !== n.label && (!n.parent || n.parent.verbatim !== n.verbatim) && n.label !== n.verbatim.replace(/;$/, '') ? `<span class="verb">${esc(n.verbatim)}</span>` : ''}</div></div>
       <div class="cnt">${m.total}</div>
       ${stripHtml(n, m, maxByDepth[n.depth] || 1)}
       ${trendHtml(m.trend)}
     </div>`;
+    if (kids && m.total && (st.open.has(n.id) || st.q)) h += `<div class="row allrow" data-id="${n.id}" data-all="1"><span>See all ${m.total} questions under this heading</span><b>›</b></div>`;
   }
   tree.innerHTML = h;
 }
@@ -590,11 +622,15 @@ $('#tree').addEventListener('click', e => {
   const id = row.dataset.id;
   if (tg && tg.dataset.tg) { st.open.has(id) ? st.open.delete(id) : st.open.add(id); renderTree(); return; }
   const n = EX[st.tab].nodes[id]; const kids = n.children && n.children.length;
+  if (isPhone()) {
+    // a heading with sub-headings opens and closes in place; a final heading (or "See all") opens its questions as a new screen
+    if (kids && !row.dataset.all) { st.open.has(id) ? st.open.delete(id) : st.open.add(id); renderTree(); return; }
+    st.sel = id; st.yearSel = null; renderTree(); mOpen(); renderDetail(); return;
+  }
   // second click on the selected, open row collapses it again
   if (!cell && kids && st.sel === id && st.open.has(id)) { st.open.delete(id); renderTree(); return; }
   st.sel = id; st.yearSel = cell ? +cell.dataset.y : null;
   if (kids && !cell) st.open.add(id);
-  if (matchMedia('(max-width:640px)').matches) setTimeout(() => $('#detail').scrollIntoView({ behavior: 'smooth' }), 0);
   renderTree(); renderDetail(); $('#detail').scrollTop = 0;
 });
 const tip = $('#tip');
@@ -629,8 +665,8 @@ function hl(t) { const s = esc(t); if (!st.q) return s; const i = s.toLowerCase(
 function renderDetail() {
   const E = EX[st.tab]; const det = $('#detail');
   if (st.mode === 'read') { det.innerHTML = readerHtml(); return; }
-  if (!st.sel) { det.innerHTML = overviewHtml(); return; }
-  const n = E.nodes[st.sel]; const m = metrics(n);
+  if (!st.sel || (isPhone() && !st.mpage)) { det.innerHTML = overviewHtml(); return; }
+  const n = E.nodes[st.sel]; const m = metrics(n); $('#mtitle').textContent = n.label;
   const crumbs = []; let p = n.parent; while (p && p.depth >= 0) { crumbs.unshift(p.label); p = p.parent; }
   let h = `<div class="crumb">${esc(E.ex.tab)}${crumbs.length ? ' › ' + crumbs.map(esc).join(' › ') : ''}</div><h2>${n.code ? `<span class="lid">${esc(n.code)}</span>` : ''}${esc(n.label)}</h2>`;
   if (n.verbatim) h += `<div class="verbatim">Official syllabus: “${esc(n.verbatim)}”</div>`;
@@ -746,7 +782,7 @@ function overviewHtml() {
 $('#detail').addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
   if (go && st.mode === 'read') { const id = go.dataset.go; st.rHead = id; st.rYear = 'all'; renderDetail(); $('#detail').scrollTop = 0; return; }
-  if (go) { const id = go.dataset.go; st.sel = id; st.yearSel = null; let p = EX[st.tab].nodes[id].parent; while (p) { st.open.add(p.id); p = p.parent; } renderTree(); renderDetail(); $('#detail').scrollTop = 0; const r = document.querySelector(`.row[data-id="${CSS.escape(id)}"]`); if (r) r.scrollIntoView({ block: 'center' }); return; }
+  if (go) { const id = go.dataset.go; st.sel = id; st.yearSel = null; let p = EX[st.tab].nodes[id].parent; while (p) { st.open.add(p.id); p = p.parent; } if (isPhone()) mOpen(); renderTree(); renderDetail(); $('#detail').scrollTop = 0; const r = document.querySelector(`.row[data-id="${CSS.escape(id)}"]`); if (r) r.scrollIntoView({ block: 'center' }); return; }
   const yr = e.target.closest('[data-yr]'); if (yr) { const y = +yr.dataset.yr; st.yearSel = st.yearSel === y ? null : y; renderDetail(); return; }
   if (e.target.id === 'clry') { e.preventDefault(); st.yearSel = null; renderDetail(); }
 });
@@ -756,7 +792,7 @@ function render() {
   $('#subtabs').hidden = !inOpt; document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab));
   renderTree(); renderDetail();
 }
-function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); try { localStorage.setItem('pyqHideAns', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
+function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); $('#mans').textContent = b.textContent; $('#mans').classList.toggle('on', h); try { localStorage.setItem('pyqHideAns', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
 $('#ansbtn').onclick = () => setHide(!st.hide);
 const score = { right: 0, wrong: 0 };
 function showScore() { const el = $('#score'); if (el) el.textContent = score.right + score.wrong ? `Score: ${score.right}/${score.right + score.wrong}` : ''; }
