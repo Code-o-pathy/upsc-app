@@ -264,6 +264,23 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 .bk-btn[disabled]{opacity:.7;cursor:default}
 .bk-x{border:0;background:transparent;color:var(--text-muted);font-size:16px;cursor:pointer;padding:4px 6px}
 @media (max-width:640px){#tabs button{padding:8px 6px;font-size:14px;flex:1 1 auto}.bk{gap:10px;padding:10px}.bk-btn{min-width:84px;padding:7px 10px}.bk-wrap{padding:12px 12px 40px}}
+#pdfview{position:fixed;inset:0;z-index:50;background:#3a3a3a;display:flex;flex-direction:column}
+#pdfview .pv-bar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--surface-1);border-bottom:1px solid var(--border);color:var(--text-primary)}
+#pdfview .pv-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14px}
+#pdfview .pv-pg{font-size:12px;color:var(--text-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}
+#pdfview .pv-pg input{width:46px;font-size:13px;padding:3px 4px;text-align:right}
+#pdfview .pv-sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 40px}
+#pdfview .pg{margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);position:relative}
+#pdfview .pg canvas{display:block;width:100%;height:100%;position:relative;z-index:1}
+#pdfview .pg span{position:absolute;inset:0;display:grid;place-items:center;color:#999;font-size:13px}
+#pdfview .pg .hl{position:absolute;z-index:2;background:rgba(255,221,0,.42);mix-blend-mode:multiply;border-radius:2px}
+#pdfview .pg .hl.tmp{outline:1px dashed #b58900}
+#pdfview.hlon .pg{touch-action:none;cursor:crosshair}
+#pdfview [data-a="hl"].on{background:#ffd900;color:#222;border-color:#c9a800}
+#pdfview .pv-hint{display:none;background:#ffd900;color:#222;font-size:12.5px;text-align:center;padding:4px 8px}
+#pdfview.hlon .pv-hint{display:block}
+@media (max-width:640px){#pdfview .pv-bar{gap:4px;padding:6px}#pdfview .pv-bar .iconbtn{padding:7px 9px}#pdfview .pv-t{font-size:13px}}
+#pdfview .pv-msg{color:#eee;text-align:center;padding:30vh 20px;font-size:15px}
 .bk-msg{font-size:12px;color:#c0392b;margin:-2px 0 8px 50px}
 </style>
 <script>
@@ -299,8 +316,8 @@ window.__initBooks = function (api) {
     const meta = [b.cls ? 'Class ' + b.cls : '', b.pages ? b.pages + ' pages' : '', mb(b.bytes)].filter(Boolean).join(' · ');
     return `<div class="bk"><div class="bk-badge">${b.cls ? '<div><small>Class</small>' + b.cls + '</div>' : 'PDF'}</div>
       <div class="bk-info"><b>${esc(b.title)}</b><span>${esc(meta)}${saved ? ' · <span class="ok">saved on this device</span>' : ''}</span></div>
-      <div class="bk-act">${saved ? `<button class="bk-x" data-rm="${esc(b.path)}" title="Remove from this device">✕</button><button class="bk-btn ghost" data-open="${esc(b.path)}">Open</button>`
-        : `<button class="bk-btn" data-get="${esc(b.path)}" ${busy != null ? 'disabled' : ''}>${busy != null ? busy + '%' : 'Download'}</button>`}</div></div>
+      <div class="bk-act">${saved ? `<button class="bk-x" data-rm="${esc(b.path)}" title="Remove from this device">✕</button><button class="bk-btn" data-read="${esc(b.path)}">Read</button>`
+        : `<button class="bk-btn" data-get="${esc(b.path)}" ${busy != null ? 'disabled' : ''}>${busy != null ? busy + '%' : 'Read'}</button>`}</div></div>
       ${st.err[b.path] ? `<div class="bk-msg">${esc(st.err[b.path])}</div>` : ''}`;
   }
   function draw() {
@@ -308,7 +325,7 @@ window.__initBooks = function (api) {
     const I = st.idx, q = st.q.toLowerCase();
     const inSubj = I.books.filter(b => q ? (b.title + ' ' + b.subject + ' class ' + b.cls).toLowerCase().includes(q) : b.subject === st.subj);
     const savedBytes = I.books.filter(b => st.saved.has(b.path)).reduce((s, b) => s + b.bytes, 0);
-    let h = `<div class="bk-wrap"><div class="bk-top"><input type="search" id="bkq" placeholder="Search all books…" value="${esc(st.q)}"><span class="bk-saved">${st.saved.size ? st.saved.size + ' saved on this device · ' + mb(savedBytes) : 'Downloaded books stay on this device for offline reading'}</span></div>`;
+    let h = `<div class="bk-wrap"><div class="bk-top"><input type="search" id="bkq" placeholder="Search all books…" value="${esc(st.q)}"><span class="bk-saved">${st.saved.size ? st.saved.size + ' saved on this device · ' + mb(savedBytes) : 'Books open inside the app; once opened they stay on this device for offline reading'}</span></div>`;
     h += '<div class="bk-subj">' + I.subjects.map(s => `<button data-s="${esc(s)}" class="${!q && s === st.subj ? 'on' : ''}">${esc(s.replace(' (integrated)', ''))}<small>${I.books.filter(b => b.subject === s).length}</small></button>`).join('') + '</div>';
     for (const src of I.sources) {
       const list = inSubj.filter(b => b.source === src); if (q && !list.length) continue;
@@ -336,7 +353,7 @@ window.__initBooks = function (api) {
       const blob = new Blob(chunks, { type: 'application/pdf' });
       if (hasCache) { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         await (await caches.open(CK)).put(key(path), new Response(blob, { headers: { 'content-type': 'application/pdf' } })); st.saved.add(path); }
-      delete st.busy[path]; draw(); if (!hasCache) openBlob(blob, b);
+      delete st.busy[path]; draw(); if (view.hidden === false) openReader(blob, b);
     } catch (e) { delete st.busy[path]; st.err[path] = /quota/i.test(e.name + e.message) ? 'Not enough free space on this device.' : 'Download failed: ' + e.message; draw(); }
   }
   function openBlob(blob, b) {
@@ -345,11 +362,69 @@ window.__initBooks = function (api) {
     if (matchMedia('(pointer:coarse)').matches) a.download = (b.cls ? 'Class ' + b.cls + ' - ' : '') + b.title.replace(/[\\/:*?"<>|]/g, '') + '.pdf'; else a.target = '_blank';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
   }
+  // ---- in-app PDF reader (pdf.js): continuous scroll, pages drawn only when near the screen ----
+  let rd = null;
+  function closeReader() { if (!rd) return; const r = rd; rd = null; r.io.disconnect(); r.el.remove(); try { r.pdf.destroy(); } catch (e) {} document.body.style.overflow = ''; }
+  window.addEventListener('popstate', closeReader);
+  async function openReader(blob, b) {
+    if (rd) return;
+    const el = document.createElement('div'); el.id = 'pdfview';
+    el.innerHTML = `<div class="pv-bar"><button class="iconbtn" data-a="back">‹ Books</button><span class="pv-t">${esc(b.title)}</span><span class="pv-pg"><input type="number" min="1" inputmode="numeric"> / <span class="pv-n">…</span></span><button class="iconbtn" data-a="out" title="Zoom out">−</button><button class="iconbtn" data-a="in" title="Zoom in">+</button><button class="iconbtn" data-a="hl" title="Highlight: drag across the page to mark it">🖍</button><button class="iconbtn" data-a="save" title="Save a copy to this device's files">⤓</button></div><div class="pv-hint">Highlighting is on: drag across text to mark it, tap a mark to remove it. Tap 🖍 again to scroll.</div><div class="pv-sc"><div class="pv-msg">Opening…</div></div>`;
+    document.querySelector('.viz-root').appendChild(el); document.body.style.overflow = 'hidden';
+    const sc = el.querySelector('.pv-sc'), inp = el.querySelector('input');
+    rd = { el, io: { disconnect() {} }, pdf: { destroy() {} } };
+    try { history.pushState({ pdf: 1 }, ''); } catch (e) {}
+    el.querySelector('.pv-bar').addEventListener('click', e => { const a = e.target.dataset.a; if (a === 'back') { if (history.state && history.state.pdf) history.back(); else closeReader(); } else if (a === 'save') openBlob(blob, b); else if (a === 'in') setZoom(zoom * 1.25); else if (a === 'out') setZoom(zoom / 1.25); else if (a === 'hl') { hlOn = !hlOn; el.classList.toggle('hlon', hlOn); e.target.classList.toggle('on', hlOn); } });
+    let zoom = 1, pdf, ratio = 1.414, cur = 1, hlOn = false, drag = null; const live = new Map(), PK = 'upscBookPage:' + b.path;
+    try {
+      const lib = await import('./pdfjs/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.min.mjs';
+      pdf = await lib.getDocument({ data: await blob.arrayBuffer() }).promise; if (!rd || rd.el !== el) { pdf.destroy(); return; }
+      rd.pdf = pdf; const p1 = await pdf.getPage(1), v1 = p1.getViewport({ scale: 1 }); ratio = v1.height / v1.width;
+    } catch (e) { sc.innerHTML = '<div class="pv-msg">This book could not be opened here (' + esc(e.message) + '). Use ⤓ to save it and open it in a PDF app.</div>'; return; }
+    el.querySelector('.pv-n').textContent = pdf.numPages; inp.max = pdf.numPages;
+    const baseW = () => Math.min(sc.clientWidth, 900);
+    sc.innerHTML = Array.from({ length: pdf.numPages }, (_, i) => `<div class="pg" data-n="${i + 1}"><span>${i + 1}</span></div>`).join('');
+    const pgs = [...sc.children];
+    // highlights: yellow boxes saved per book and page on this device (positions are fractions of the page, so they survive zoom)
+    const HK = 'upscBookHL:' + b.path; let HL = {}; try { HL = JSON.parse(localStorage.getItem(HK)) || {}; } catch (e) {}
+    function paintHL(div) { div.querySelectorAll('.hl').forEach(x => x.remove()); (HL[div.dataset.n] || []).forEach((r, i) => { const d = document.createElement('div'); d.className = 'hl'; d.dataset.i = i; d.style.cssText = `left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%`; div.appendChild(d); }); }
+    Object.keys(HL).forEach(n => pgs[n - 1] && paintHL(pgs[n - 1]));
+    const cl = v => Math.max(0, Math.min(1, v));
+    sc.addEventListener('pointerdown', e => { if (!hlOn) return; const pg = e.target.closest('.pg'); if (!pg) return; const r = pg.getBoundingClientRect(), tmp = document.createElement('div'); tmp.className = 'hl tmp'; pg.appendChild(tmp);
+      drag = { pg, r, x: cl((e.clientX - r.left) / r.width), y: cl((e.clientY - r.top) / r.height), tmp, hit: e.target.classList.contains('hl') ? e.target : null }; try { sc.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+    sc.addEventListener('pointermove', e => { if (!drag) return; const r = drag.r, x = cl((e.clientX - r.left) / r.width), y = cl((e.clientY - r.top) / r.height);
+      drag.box = [Math.min(x, drag.x), Math.min(y, drag.y), Math.abs(x - drag.x), Math.abs(y - drag.y)]; drag.tmp.style.cssText = `left:${drag.box[0] * 100}%;top:${drag.box[1] * 100}%;width:${drag.box[2] * 100}%;height:${drag.box[3] * 100}%`; });
+    const endHL = () => { if (!drag) return; const d = drag; drag = null; d.tmp.remove(); const n = d.pg.dataset.n;
+      if (d.box && d.box[2] > .02 && d.box[3] > .004) (HL[n] = HL[n] || []).push(d.box.map(v => +v.toFixed(4)));
+      else if (d.hit && HL[n]) { HL[n].splice(+d.hit.dataset.i, 1); if (!HL[n].length) delete HL[n]; } else return;
+      try { localStorage.setItem(HK, JSON.stringify(HL)); } catch (e) {} paintHL(d.pg); };
+    sc.addEventListener('pointerup', endHL); sc.addEventListener('pointercancel', endHL);
+    function size() { const w = Math.round(baseW() * zoom); pgs.forEach(p => { if (!p.dataset.r) { p.style.width = w + 'px'; p.style.height = Math.round(w * ratio) + 'px'; } else { p.style.width = w + 'px'; p.style.height = Math.round(w * p.dataset.r) + 'px'; } }); }
+    async function draw1(div) {
+      const n = +div.dataset.n; if (live.has(n)) return; live.set(n, null);
+      const page = await pdf.getPage(n); if (!rd || rd.el !== el || !live.has(n)) return;
+      const w = Math.round(baseW() * zoom), v0 = page.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, 2), vp = page.getViewport({ scale: w / v0.width * dpr });
+      div.dataset.r = v0.height / v0.width; div.style.height = Math.round(w * div.dataset.r) + 'px';
+      const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      const task = page.render({ canvasContext: cv.getContext('2d'), viewport: vp }); live.set(n, { cv, task });
+      try { await task.promise; if (live.get(n) && live.get(n).cv === cv) { div.querySelector('canvas')?.remove(); div.appendChild(cv); } } catch (e) {}
+    }
+    function drop(n) { const x = live.get(n); live.delete(n); if (x) { try { x.task.cancel(); } catch (e) {} x.cv.width = 0; x.cv.remove(); } }
+    const io = new IntersectionObserver(es => { for (const e of es) { const n = +e.target.dataset.n; if (e.isIntersecting) draw1(e.target); }
+      for (const n of [...live.keys()]) if (Math.abs(n - cur) > 4) drop(n); }, { root: sc, rootMargin: '150% 0px' });
+    rd.io = io; size(); pgs.forEach(p => io.observe(p));
+    function setZoom(z) { z = Math.max(1, Math.min(4, z)); if (z === zoom) return; const keep = cur; zoom = z; [...live.keys()].forEach(drop); size(); pgs[keep - 1].scrollIntoView(); io.disconnect(); pgs.forEach(p => io.observe(p)); }
+    let tick; sc.addEventListener('scroll', () => { if (tick) return; tick = requestAnimationFrame(() => { tick = 0; const mid = sc.scrollTop + sc.clientHeight / 3; let lo = 0, hi = pgs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (pgs[m].offsetTop <= mid) lo = m; else hi = m - 1; }
+      if (cur !== lo + 1) { cur = lo + 1; if (document.activeElement !== inp) inp.value = cur; try { localStorage.setItem(PK, cur); } catch (e) {} } }); });
+    inp.addEventListener('change', () => { const n = Math.max(1, Math.min(pdf.numPages, +inp.value || 1)); pgs[n - 1].scrollIntoView(); inp.blur(); });
+    let resume = 1; try { resume = Math.max(1, Math.min(pdf.numPages, +localStorage.getItem(PK) || 1)); } catch (e) {}
+    inp.value = resume; cur = resume; if (resume > 1) pgs[resume - 1].scrollIntoView();
+  }
   view.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.s) { st.subj = t.dataset.s; st.q = ''; try { localStorage.setItem('upscBooksSubj', st.subj); } catch (x) {} draw(); }
     else if (t.dataset.get) getBook(t.dataset.get);
-    else if (t.dataset.open) { const r = await (await caches.open(CK)).match(key(t.dataset.open)); if (r) openBlob(await r.blob(), st.idx.books.find(x => x.path === t.dataset.open)); else { st.saved.delete(t.dataset.open); draw(); } }
+    else if (t.dataset.read) { const r = await (await caches.open(CK)).match(key(t.dataset.read)); if (r) openReader(await r.blob(), st.idx.books.find(x => x.path === t.dataset.read)); else { st.saved.delete(t.dataset.read); draw(); } }
     else if (t.dataset.rm) { await (await caches.open(CK)).delete(key(t.dataset.rm)); st.saved.delete(t.dataset.rm); draw(); }
   });
   let qt; view.addEventListener('input', e => { if (e.target.id === 'bkq') { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value.trim(); draw(); }, 150); } });
