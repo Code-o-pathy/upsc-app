@@ -150,6 +150,12 @@ main.read{grid-template-columns:1fr}main.read #tree{display:none}
  #reader .rbar{position:static}
  .rbar select{max-width:100%}
 }
+.rcas{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:flex-end;flex:1 1 100%;order:5}
+.rf{display:flex;flex-direction:column;gap:2px;flex:0 1 250px;min-width:150px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.rf select{width:100%;font-weight:400;letter-spacing:0;text-transform:none}
+.rf.set span{color:var(--accent)}.rf.set select{border-color:var(--accent);background:var(--accent-soft)}
+.rf + .rf{position:relative}
+.rclr{align-self:flex-end}
 /* layout v2: no sideways overflow, grouped tabs, collapsible filters */
 html{background:#f6f6f4}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]){background:#121212}}
@@ -187,7 +193,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  .rise .cols{grid-template-columns:1fr}.rise .cols>div+div{border-left:0;border-top:1px solid var(--border)}
  .chart{overflow-x:auto}
  .stat{flex:1 1 40%;min-width:0}
- .rbar{gap:8px}.rbar #ryear{flex:1 1 0;min-width:0}.rbar #rhead,.rbar #rorder{flex:1 1 100%;max-width:100%}
+ .rbar{gap:8px}.rbar #ryear{flex:1 1 0;min-width:0}.rbar #rorder{flex:1 1 100%;max-width:100%}.rf{flex:1 1 100%;max-width:none}.rbar .rf select{max-width:100%}
  .q{padding:11px 12px}.q .opts{font-size:14px}.q .opts li{padding:3px 4px}
  .yearhdr{top:0}
 }
@@ -916,7 +922,17 @@ function readerHtml() {
   const heads = E.order.filter(n => (n.depth >= 0 && n.depth <= 2) || n.id === st.rHead);
   if (st.rHead && !E.nodes[st.rHead]) st.rHead = '';
   const opt = (v, l, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${l}</option>`;
-  const headSel = `<select id="rhead">${opt('', 'Whole paper / all headings', st.rHead)}${heads.map(n => opt(n.id, ('\u00a0\u00a0\u00a0'.repeat(Math.max(0, Math.min(n.depth, 3))) + (n.depth && n.code ? n.code + '. ' : '')) + esc(n.label.length > 70 ? n.label.slice(0, 68) + '…' : n.label), st.rHead)).join('')}</select>`;
+  // step-by-step heading filter: one box per syllabus level; the next box appears only after a choice, and only if that heading has sub-headings
+  const LEVELS = { mains: ['Paper', 'Topic', 'Sub-topic'], prelims: ['Subject', 'Topic', 'Sub-topic'], csat: ['Area', 'Topic'], sociology: ['Paper', 'Unit', 'Topic', 'Sub-topic'], anthropology: ['Paper', 'Unit', 'Topic', 'Sub-topic'], philosophy: ['Paper', 'Topic', 'Sub-topic'] }[st.tab] || [];
+  const chain = []; for (let n = st.rHead ? E.nodes[st.rHead] : null; n && n.depth >= 0; n = n.parent) chain.unshift(n);
+  const inRange = id => { let k = 0; for (const q of E.qset[id]) { const x = E.qById[q]; if (x.year >= st.y0 && x.year <= st.y1) k++; } return k; };
+  let headSel = '<div class="rcas">';
+  for (let lev = 0, list = E.nodes.ROOT.children; list && list.length; lev++) {
+    const cur = chain[lev], name = LEVELS[lev] || 'Sub-topic', parentId = lev ? chain[lev - 1].id : '';
+    headSel += `<label class="rf${cur ? ' set' : ''}"><span>${name}</span><select class="rlev" data-parent="${esc(parentId)}">${opt('', 'All ' + name.toLowerCase() + 's', cur ? cur.id : '')}${list.map(n => { const k = inRange(n.id); return opt(n.id, esc((n.code && lev ? n.code + '. ' : '') + (n.label.length > 60 ? n.label.slice(0, 58) + '…' : n.label)) + ' (' + k + ')', cur ? cur.id : ''); }).join('')}</select></label>`;
+    list = cur ? cur.children : null;
+  }
+  headSel += st.rHead ? '<button class="iconbtn rclr" id="rclr" title="Clear the heading filter">Clear</button>' : ''; headSel += '</div>';
   const yearSel = `<select id="ryear">${opt('all', `All years (${st.y0}–${st.y1})`, st.rYear)}${ys.slice().reverse().map(y => opt(y, y, st.rYear)).join('')}</select>`;
   const pool = st.rHead ? [...E.qset[st.rHead]].map(id => E.qById[id]) : E.ex.questions;
   const qs = pool.filter(q => q.year >= st.y0 && q.year <= st.y1 && (st.rYear === 'all' || q.year === +st.rYear) && matchQ(q));
@@ -944,7 +960,7 @@ function setMode(m) {
 $('#mode').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
 $('#detail').addEventListener('change', e => {
   if (e.target.id === 'ryear') st.rYear = e.target.value === 'all' ? 'all' : +e.target.value;
-  else if (e.target.id === 'rhead') st.rHead = e.target.value;
+  else if (e.target.classList.contains('rlev')) st.rHead = e.target.value || e.target.dataset.parent || '';
   else if (e.target.id === 'rorder') st.rOrder = e.target.value;
   else return;
   renderDetail(); $('#detail').scrollTop = 0;
@@ -1000,6 +1016,7 @@ $('#detail').addEventListener('click', e => {
   if (go && st.mode === 'read') { const id = go.dataset.go; st.rHead = id; st.rYear = 'all'; renderDetail(); $('#detail').scrollTop = 0; return; }
   if (go) { const id = go.dataset.go; st.sel = id; st.yearSel = null; let p = EX[st.tab].nodes[id].parent; while (p) { st.open.add(p.id); p = p.parent; } if (isPhone()) mOpen(); renderTree(); renderDetail(); $('#detail').scrollTop = 0; const r = document.querySelector(`.row[data-id="${CSS.escape(id)}"]`); if (r) r.scrollIntoView({ block: 'center' }); return; }
   const yr = e.target.closest('[data-yr]'); if (yr) { const y = +yr.dataset.yr; st.yearSel = st.yearSel === y ? null : y; renderDetail(); return; }
+  if (e.target.id === 'rclr') { st.rHead = ''; renderDetail(); return; }
   if (e.target.id === 'clry') { e.preventDefault(); st.yearSel = null; renderDetail(); }
 });
 function render() {
@@ -1008,7 +1025,7 @@ function render() {
   $('#subtabs').hidden = !inOpt; document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab));
   renderTree(); renderDetail();
 }
-function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); $('#mans').textContent = b.textContent; $('#mans').classList.toggle('on', h); try { localStorage.setItem('pyqHideAns', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
+function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); $('#mans').textContent = b.textContent; $('#mans').classList.toggle('on', h); try { localStorage.setItem('pyqHideAns2', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
 $('#ansbtn').onclick = () => setHide(!st.hide);
 const score = { right: 0, wrong: 0 };
 function showScore() { const el = $('#score'); if (el) el.textContent = score.right + score.wrong ? `Score: ${score.right}/${score.right + score.wrong}` : ''; }
@@ -1019,7 +1036,7 @@ document.addEventListener('click', e => {
   if (li) { const q = li.closest('.q'); if (q.classList.contains('reveal')) return;
     const ok = li.classList.contains('ans'); li.classList.add(ok ? 'pick-ok' : 'pick-bad'); q.classList.add('reveal'); ok ? score.right++ : score.wrong++; showScore(); }
 });
-try { setHide(localStorage.getItem('pyqHideAns') !== '0'); } catch (e) { setHide(true); }
+try { setHide(localStorage.getItem('pyqHideAns2') !== '0'); } catch (e) { setHide(true); }
 initYears(); render();
 </script>
 </body>
