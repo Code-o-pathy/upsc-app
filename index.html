@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#1f4e79"><title>UPSC Syllabus × PYQ Explorer</title>
+<meta name="theme-color" content="#ffffff"><script>try{var t=localStorage.getItem('pyqTheme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><title>UPSC Syllabus × PYQ Explorer</title>
 <meta name="claude:search" content="An explorer of the UPSC Civil Services syllabus with previous-year questions filed under each official syllabus heading, for Mains GS I–IV, Prelims GS, CSAT and the Philosophy optional. Browse by syllabus with per-heading counts, year heat strips and rising or falling trends, or read every paper question by question year by year. A hide-answers test mode lets you pick options and score yourself, with explanations and model answers. Similar to a topic-wise PYQ bank, question-paper reader or syllabus tracker.">
 <style>.lvl0 .verb{display:block;font-weight:400;color:var(--text-secondary);font-size:12px}.ex{white-space:pre-line;line-height:1.55}
 </style>
@@ -150,20 +150,65 @@ main.read{grid-template-columns:1fr}main.read #tree{display:none}
  #reader .rbar{position:static}
  .rbar select{max-width:100%}
 }
+/* layout v2: no sideways overflow, grouped tabs, collapsible filters */
+html{background:#f6f6f4}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){background:#121212}}
+html[data-theme="dark"]{background:#121212}
+body{overflow-x:hidden}
+.viz-root{max-width:100vw;overflow-x:clip}
+.hrow{display:contents}.grow{display:none}#filtbtn{display:none}
+.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs[hidden]{display:none}
+.tabs button{white-space:nowrap;flex:none}
+.tabs.sub{background:transparent;padding:0;gap:6px}
+.tabs.sub button{border:1px solid var(--border);border-radius:999px;padding:3px 12px;font-size:13px}
+.tabs.sub button.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+#theme{white-space:nowrap}
+.iconbtn:hover{border-color:var(--text-muted);color:var(--text-primary)}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#detail,#tree{min-width:0}
+.q .txt,.ex,.ma,.verbatim,.qpath{overflow-wrap:anywhere}
+@media (max-width:640px){
+ body{font-size:15px}
+ header{position:static;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+ .hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}
+ .grow{display:block;flex:1}header h1{width:auto;font-size:16px;white-space:nowrap}
+ #filtbtn{display:inline-block}#filtbtn[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+ .hrow.filters{display:none;background:var(--surface-2);border-radius:8px;padding:8px 10px}
+ header.fopen .hrow.filters{display:flex}
+ #tabs{width:100%}#tabs button{flex:1 0 auto;padding:8px 12px}
+ .tabs.sub button{padding:6px 14px}
+ #mode button{padding:7px 12px}
+ .iconbtn{padding:7px 12px;font-size:14px}
+ select,input[type=search]{font-size:16px;padding:7px 8px}
+ .sgrow{flex:1 1 100%}.sgrow input{width:100%}
+ .hrow.tools #ansbtn{margin-left:auto}
+ .kid{grid-template-columns:1fr 40px 72px}.kid .bar{display:none}
+ .rise .cols{grid-template-columns:1fr}.rise .cols>div+div{border-left:0;border-top:1px solid var(--border)}
+ .chart{overflow-x:auto}
+ .stat{flex:1 1 40%;min-width:0}
+ .rbar{gap:8px}.rbar #ryear{flex:1 1 0;min-width:0}.rbar #rhead,.rbar #rorder{flex:1 1 100%;max-width:100%}
+ .q{padding:11px 12px}.q .opts{font-size:14px}.q .opts li{padding:3px 4px}
+ .yearhdr{top:0}
+}
 </style>
 </head>
 <body>
 <div class="viz-root">
 <header>
- <h1>UPSC Syllabus × PYQ Explorer</h1>
+ <div class="hrow"><h1>UPSC PYQ Explorer</h1><span class="grow"></span><button class="iconbtn" id="filtbtn" aria-expanded="false">Filters</button><button class="iconbtn" id="theme" title="Switch between light and dark"></button></div>
  <div class="tabs" id="tabs"></div>
+ <div class="tabs sub" id="subtabs" hidden></div>
+ <div class="hrow tools">
  <div class="tabs" id="mode" title="By syllabus: tree with counts and trends. By PYQs: every question in paper order, year by year, filtered by year and heading."><button data-m="tree" class="on">By syllabus</button><button data-m="read">By PYQs</button></div>
+ <button class="iconbtn" id="ansbtn" title="Hide answers to test yourself; each question then gets its own Show answer button">Hide answers</button><span id="score" class="score"></span>
+ <div class="ctl sgrow"><input type="search" id="q" placeholder="Search question text…"></div>
+ </div>
+ <div class="hrow filters">
  <div class="ctl">Years <select id="y0"></select>–<select id="y1"></select></div>
  <div class="ctl">Sort <select id="sort"><option value="syl">Syllabus order</option><option value="cnt">Most asked</option><option value="up">Rising first</option><option value="down">Falling first</option></select></div>
- <div class="ctl"><input type="search" id="q" placeholder="Search question text…"></div>
- <button class="iconbtn" id="ansbtn" title="Hide answers to test yourself; each question then gets its own Show answer button">Hide answers</button><span id="score" class="score"></span>
  <button class="iconbtn" id="expand">Expand all</button>
- <button class="iconbtn" id="theme" title="Toggle dark mode">◐</button>
+ </div>
 </header>
 <main>
  <div id="tree"></div>
@@ -274,6 +319,7 @@ function md(s) {
   return out + (ul ? '</ul>' : '');
 }
 const st = { tab: Object.keys(D.exams)[0], y0: null, y1: null, sort: 'syl', q: '', open: new Set(), sel: null, yearSel: null, mode: 'tree', rYear: null, rHead: '', rOrder: 'new', study: false };
+try { const t0 = localStorage.getItem('pyqTab'); if (D.exams[t0]) st.tab = t0; } catch (e) {}
 const SEQ = ['--seq-0','--seq-1','--seq-2','--seq-3','--seq-4','--seq-5','--seq-6'];
 
 // ---------- index ----------
@@ -300,8 +346,20 @@ for (const [key, ex] of Object.entries(D.exams)) {
 function paperOf(n) { while (n && n.depth > 0) n = n.parent; return n; }
 
 // ---------- controls ----------
-$('#tabs').innerHTML = Object.entries(D.exams).map(([k, e]) => `<button data-k="${k}">${esc(e.tab)}</button>`).join('');
-$('#tabs').onclick = e => { const k = e.target.dataset.k; if (!k) return; st.tab = k; st.sel = null; st.yearSel = null; st.rHead = ''; st.rYear = null; initYears(); render(); };
+// the three optional subjects share one "Optional" tab with a subject picker under it
+const OPT = ['philosophy', 'sociology', 'anthropology'].filter(k => D.exams[k]);
+const TABNAME = { mains: 'Mains GS', prelims: 'Prelims GS', csat: 'CSAT' };
+let lastOpt = OPT[0]; try { const o = localStorage.getItem('pyqOpt'); if (OPT.includes(o)) lastOpt = o; } catch (e) {}
+$('#tabs').innerHTML = Object.keys(D.exams).filter(k => !OPT.includes(k)).map(k => `<button data-k="${k}">${esc(TABNAME[k] || D.exams[k].tab)}</button>`).join('') + (OPT.length ? '<button data-k="__opt">Optional</button>' : '');
+$('#subtabs').innerHTML = OPT.map(k => `<button data-k="${k}">${esc(D.exams[k].tab.replace(/\s*\(Optional\)/, ''))}</button>`).join('');
+function goTab(k) {
+  if (k === '__opt') k = lastOpt; if (!D.exams[k]) return;
+  if (OPT.includes(k)) lastOpt = k;
+  try { localStorage.setItem('pyqTab', k); if (OPT.includes(k)) localStorage.setItem('pyqOpt', k); } catch (e) {}
+  st.tab = k; st.sel = null; st.yearSel = null; st.rHead = ''; st.rYear = null; initYears(); render();
+}
+$('#tabs').onclick = $('#subtabs').onclick = e => { const k = e.target.dataset.k; if (k) goTab(k); };
+$('#filtbtn').onclick = () => { const o = document.querySelector('header').classList.toggle('fopen'); $('#filtbtn').setAttribute('aria-expanded', o); };
 function initYears() {
   const ys = EX[st.tab].years; const opts = ys.map(y => `<option>${y}</option>`).join('');
   $('#y0').innerHTML = opts; $('#y1').innerHTML = opts;
@@ -318,7 +376,10 @@ $('#expand').onclick = () => {
   all.forEach(n => allOpen ? st.open.delete(n.id) : st.open.add(n.id));
   $('#expand').textContent = allOpen ? 'Expand all' : 'Collapse all'; renderTree();
 };
-$('#theme').onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+const isDark = () => { const r = document.documentElement; return r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function showTheme() { const d = isDark(); $('#theme').textContent = d ? '☀ Light' : '☾ Dark'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#191919' : '#ffffff'; }
+$('#theme').onclick = () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('pyqTheme', t); } catch (e) {} showTheme(); };
+showTheme();
 
 // ---------- metrics ----------
 function yearsInRange() { return EX[st.tab].years.filter(y => y >= st.y0 && y <= st.y1); }
@@ -566,7 +627,9 @@ $('#detail').addEventListener('click', e => {
   if (e.target.id === 'clry') { e.preventDefault(); st.yearSel = null; renderDetail(); }
 });
 function render() {
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab));
+  const inOpt = OPT.includes(st.tab);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab || (inOpt && b.dataset.k === '__opt')));
+  $('#subtabs').hidden = !inOpt; document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab));
   renderTree(); renderDetail();
 }
 function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); try { localStorage.setItem('pyqHideAns', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
