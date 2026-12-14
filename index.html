@@ -112,6 +112,23 @@ h2{font-size:17px;margin:2px 0 2px}
 .q details.model .ma{margin-top:6px;padding:10px 12px;background:var(--surface-2);border-radius:6px;line-height:1.55}
 .q details.model .ma p{margin:0 0 6px}.q details.model .ma ul{margin:4px 0 6px;padding-left:18px}.q details.model .ma li{margin:2px 0}
 .q details.model .ma .mnote{font-size:11px;color:var(--text-muted)}
+.q details.model .ma .mh{font-weight:700;margin:10px 0 3px;padding-bottom:2px;border-bottom:1px solid var(--border)}
+.dg{margin:8px 0 10px;padding:8px;border:1px dashed var(--border);border-radius:8px;background:var(--surface-1);overflow-x:auto}
+.dg .dgt{font-size:11.5px;font-weight:700;color:var(--text-secondary);text-align:center;margin-bottom:6px}
+.dg .bx{border:1.5px solid var(--text-secondary);border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.3;text-align:center;background:var(--surface-2)}
+.dg-flow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 2px;margin:4px 0}.dg-flow .bx{max-width:150px}.dg-flow .ar{color:var(--accent);font-weight:700;padding:0 3px}
+.dg-tree,.dg-tree ul{list-style:none;margin:0;padding:0}.dg-tree ul{margin-left:14px;border-left:1.5px solid var(--text-muted);padding-left:0}
+.dg-tree li{position:relative;padding:3px 0 3px 16px;font-size:12px;line-height:1.3}.dg-tree ul>li::before{content:"";position:absolute;left:0;top:13px;width:12px;border-top:1.5px solid var(--text-muted)}
+.dg-tree>li{padding-left:0}.dg-tree>li>span{font-weight:700}.dg-tree li>span{display:inline-block;border:1.5px solid var(--text-secondary);border-radius:6px;padding:2px 7px;background:var(--surface-2)}
+.dg-tl{list-style:none;margin:0 0 0 6px;padding:0;border-left:2px solid var(--accent)}.dg-tl li{position:relative;padding:2px 0 6px 14px;font-size:12px;line-height:1.35}.dg-tl li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}.dg-tl b{margin-right:5px}
+@media(max-width:560px){.dg-flow{flex-direction:column}.dg-flow .bx{max-width:260px}.dg-flow .ar{transform:rotate(90deg);padding:0;line-height:1}}
+.dg-hub{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 14px}.dg-hub .hs{display:flex;flex-direction:column;gap:6px}.dg-hub .hs .bx{position:relative;font-size:11.5px;padding:4px 6px}
+.dg-hub .hs.l .bx::after,.dg-hub .hs.r .bx::before{content:"";position:absolute;top:50%;width:14px;border-top:1.5px solid var(--text-muted)}.dg-hub .hs.l .bx::after{right:-15px}.dg-hub .hs.r .bx::before{left:-15px}
+.dg-hub .hc{border:2px solid var(--accent);background:var(--accent-soft);border-radius:999px;padding:10px 10px;font-weight:700;font-size:12px;text-align:center;max-width:92px;line-height:1.25}
+.dg table{border-collapse:collapse;width:100%;font-size:12px}.dg th,.dg td{border:1px solid var(--text-muted);padding:4px 6px;text-align:left;vertical-align:top;line-height:1.3}.dg th{background:var(--surface-2)}
+.dg svg{display:block;width:100%;max-width:400px;margin:0 auto;height:auto}.dg svg .ln{stroke:var(--text-muted);stroke-width:1.5;fill:none}.dg svg .ci{fill:var(--accent-soft);fill-opacity:.55;stroke:var(--accent);stroke-width:1.5}
+.dg svg foreignObject div{font-size:10.5px;line-height:1.2;color:var(--text-primary);text-align:center;height:100%;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.dg svg foreignObject div.bx{font-size:10.5px;padding:2px 4px}.dg svg foreignObject div.vt{display:block;text-align:center}.dg svg foreignObject div.vt b{display:block;margin-bottom:3px;color:var(--accent)}
 mark{background:#ffe58a;color:inherit;border-radius:2px}
 .filterbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--text-secondary)}
 .empty{color:var(--text-muted);padding:30px 0;text-align:center}
@@ -723,18 +740,56 @@ window.__initBooks = function (api) {
 const D = window.__UPSC_DATA;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// minimal markdown for model answers: paragraphs, "- " bullets, **bold**, *italic*, [[wiki links]] -> plain
+// minimal markdown for model answers: paragraphs, "- " bullets, **bold**, *italic*, [[wiki links]] -> plain,
+// a line that is only **bold** -> sub-heading, and ":::type Title ... :::" blocks -> exam-style diagrams (see dgm)
+const mdInl = t => esc(t).replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+// diagrams a candidate can draw by hand: flow (A > B > C), tree (indented lines), venn (Left: a; b / Right: … / Both: …),
+// hub (centre, then spokes), cycle (A > B > C), timeline (1920: event), table (a | b | c, first row = header)
+function dgm(type, title, L) {
+  const fo = (x, y, w, h, html, cls) => `<foreignObject x="${x}" y="${y}" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" class="${cls || 'bx'}">${html}</div></foreignObject>`;
+  const steps = l => l.split(/\s*(?:->|→|>)\s*/).map(x => x.trim()).filter(Boolean);
+  let h = '';
+  if (type === 'flow') h = L.map(l => '<div class="dg-flow">' + steps(l).map(x => `<span class="bx">${mdInl(x)}</span>`).join('<span class="ar">→</span>') + '</div>').join('');
+  else if (type === 'tree') {
+    let d = -1; h = '<ul class="dg-tree">';
+    for (const raw of L) { const lv = Math.floor((raw.match(/^[ \t]*/)[0].replace(/\t/g, '  ').length) / 2), t = raw.trim().replace(/^[-*•]\s+/, '');
+      if (d < 0) { h += '<li>'; d = 0; } else if (lv > d) { h += '<ul><li>'; d++; } else { h += '</li>'; while (d > lv) { h += '</ul></li>'; d--; } h += '<li>'; }
+      h += `<span>${mdInl(t)}</span>`; }
+    h += '</li>'; while (d > 0) { h += '</ul></li>'; d--; } h += '</ul>';
+  } else if (type === 'timeline') h = '<ul class="dg-tl">' + L.map(l => { const m = l.match(/^\s*([^:]{1,24}):\s*(.*)$/); return m ? `<li><b>${mdInl(m[1])}</b>${mdInl(m[2])}</li>` : `<li>${mdInl(l)}</li>`; }).join('') + '</ul>';
+  else if (type === 'table') h = '<table>' + L.map((l, i) => '<tr>' + l.split('|').map(c => `<t${i ? 'd' : 'h'}>${mdInl(c.trim())}</t${i ? 'd' : 'h'}>`).join('') + '</tr>').join('') + '</table>';
+  else if (type === 'venn') {
+    const P = L.map(l => { const m = l.match(/^\s*([^:]+):\s*(.*)$/); return m ? [m[1].trim(), m[2].split(/\s*;\s*/).filter(Boolean)] : ['', [l]]; });
+    const mid = P.find(p => /^(both|common|shared|overlap)/i.test(p[0])), side = P.filter(p => p !== mid);
+    const zone = (p, lab) => p ? (lab ? `<b>${mdInl(p[0])}</b>` : '<b>Both</b>') + p[1].map(mdInl).join('<br>') : '';
+    h = `<svg viewBox="0 0 360 240" role="img"><circle class="ci" cx="122" cy="120" r="115"/><circle class="ci" cx="238" cy="120" r="115"/>${fo(18, 48, 100, 144, zone(side[0], 1), 'vt')}${fo(128, 52, 104, 136, zone(mid, 0), 'vt')}${fo(242, 48, 100, 144, zone(side[1], 1), 'vt')}</svg>`;
+  } else if (type === 'hub') {
+    const sp = L.slice(1).map(l => l.trim().replace(/^[-*•]\s+/, '')), nL = Math.ceil(sp.length / 2), side = (arr, c) => `<div class="hs ${c}">` + arr.map(t => `<span class="bx">${mdInl(t)}</span>`).join('') + '</div>';
+    h = `<div class="dg-hub">${side(sp.slice(0, nL), 'l')}<div class="hc">${mdInl((L[0] || '').trim())}</div>${side(sp.slice(nL), 'r')}</div>`;
+  } else if (type === 'cycle') {
+    const N = steps(L.join(' > ')), n = N.length, R = 105, cx = 180, cy = 140, pt = i => [cx + R * Math.sin(2 * Math.PI * i / n) * 1.18, cy - R * Math.cos(2 * Math.PI * i / n)];
+    let g = `<defs><marker id="dgah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
+    for (let i = 0; i < n; i++) { const [x1, y1] = pt(i), [x2, y2] = pt((i + 1) % n), dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, k = Math.min(.4, 52 / d); g += `<path class="ln" marker-end="url(#dgah)" d="M${x1 + dx * k} ${y1 + dy * k} L${x2 - dx * k} ${y2 - dy * k}"/>`; }
+    N.forEach((t, i) => { const [x, y] = pt(i); g += fo(x - 54, y - 22, 108, 44, mdInl(t)); });
+    h = `<svg viewBox="0 0 360 280" role="img" style="color:var(--accent)">${g}</svg>`;
+  } else h = L.map(l => `<p>${mdInl(l)}</p>`).join('');
+  return `<div class="dg">${title ? `<div class="dgt">${mdInl(title)}</div>` : ''}${h}</div>`;
+}
 function md(s) {
-  const inl = t => esc(t).replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
-  let out = '', ul = false;
+  const inl = mdInl;
+  let out = '', ul = false, dg = null;
   for (const raw of String(s).split(/\r?\n/)) {
     const l = raw.trim();
+    if (dg) { if (/^:::\s*$/.test(l)) { out += dgm(dg.type, dg.title, dg.lines); dg = null; } else if (l) dg.lines.push(raw); continue; }
+    const d0 = l.match(/^:::\s*(flow|tree|venn|hub|cycle|timeline|table)\b\s*(.*)$/i);
+    if (d0) { if (ul) { out += '</ul>'; ul = false; } dg = { type: d0[1].toLowerCase(), title: d0[2], lines: [] }; continue; }
     const li = l.match(/^[-*•]\s+(.*)$/) || l.match(/^\d+[.)]\s+(.*)$/);
     if (li) { if (!ul) { out += '<ul>'; ul = true; } out += '<li>' + inl(li[1]) + '</li>'; continue; }
     if (ul) { out += '</ul>'; ul = false; }
     if (!l) continue;
-    out += /^\*\*(Notes|In sources):\*\*/.test(l) ? `<p class="mnote">${inl(l)}</p>` : `<p>${inl(l)}</p>`;
+    out += /^\*\*(Notes|In sources):\*\*/.test(l) ? `<p class="mnote">${inl(l)}</p>` : /^\*\*[^*]+\*\*$/.test(l) ? `<p class="mh">${inl(l.slice(2, -2))}</p>` : `<p>${inl(l)}</p>`;
   }
+  if (dg) out += dgm(dg.type, dg.title, dg.lines);
   return out + (ul ? '</ul>' : '');
 }
 const st = { tab: Object.keys(D.exams)[0], y0: null, y1: null, sort: 'syl', q: '', open: new Set(), sel: null, yearSel: null, mode: 'tree', rYear: null, rHead: '', rOrder: 'new', study: false };
