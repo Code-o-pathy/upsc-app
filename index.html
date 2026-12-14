@@ -340,7 +340,7 @@ window.__initBooks = function (api) {
     else if (e.target.dataset && e.target.dataset.k && root.classList.contains('booksmode')) show(false);
   }, true);
   async function loadIndex() {
-    view.innerHTML = '<div class="bk-wrap"><div class="bk-empty">Loading the book list…</div></div>';
+    view.innerHTML = '<div class="bk-wrap"><div class="bk-empty">Loading the book list…</div></div>'; await ready;
     try { const t = await api.text('books/index.json'); st.idx = JSON.parse(t); try { localStorage.setItem('upscBooksIdx', t); } catch (e) {} }
     catch (e) { try { st.idx = JSON.parse(localStorage.getItem('upscBooksIdx')); } catch (x) {} if (!st.idx) st.loadErr = e.message; }
     if (st.idx) { let s = null; try { s = localStorage.getItem('upscBooksSubj'); } catch (e) {} st.subj = st.idx.subjects.includes(s) ? s : st.idx.subjects[0]; }
@@ -400,29 +400,66 @@ window.__initBooks = function (api) {
   // ---- notes store: one small JSON per book (last page, highlights, note pages), kept on this device and,
   //      when the token can write, in the repo under userdata/books/ so every device sees the same marks ----
   const docKey = p => 'upscBookDoc:' + p, remoteName = p => 'userdata/books/' + p.replace(/^books\//, '').replace(/\.pdf$/, '').replace(/\//g, '__') + '.json';
-  const emptyDoc = () => ({ v: 1, updated: 0, page: 1, hl: {}, notes: [] });
+  const emptyDoc = () => ({ v: 2, updated: 0, page: 1, hl: {}, notes: [], gone: { hl: {}, notes: {} } });
+  // Two copies of a book's marks (this device and GitHub, or two devices) are merged mark by mark, never replaced whole:
+  // highlights from both are kept, a note page takes its newer version, and anything deleted on either side stays deleted
+  // (gone.hl / gone.notes remember deletions). The result is in a fixed order, so equal content gives equal text.
+  const hlKey = (n, r) => n + '|' + r.join(','), noteT = x => x.t || x.ts || 0;
+  function mergeDoc(a, b) {
+    const o = emptyDoc(), newer = (a.updated || 0) >= (b.updated || 0) ? a : b, ga = a.gone || {}, gb = b.gone || {};
+    o.updated = Math.max(a.updated || 0, b.updated || 0); o.page = newer.page || 1;
+    for (const k of ['hl', 'notes']) { const g = Object.assign({}, gb[k], ga[k]); for (const x of Object.keys(g).sort()) o.gone[k][x] = Math.max((ga[k] || {})[x] || 0, (gb[k] || {})[x] || 0); }
+    const seen = new Set();
+    for (const d of [a, b]) for (const n in d.hl || {}) for (const r of d.hl[n]) { const k = hlKey(n, r); if (o.gone.hl[k] || seen.has(k)) continue; seen.add(k); (o.hl[n] = o.hl[n] || []).push(r); }
+    for (const n in o.hl) o.hl[n].sort((p, q) => p[1] - q[1] || p[0] - q[0] || (p.join() < q.join() ? -1 : 1));
+    const byId = new Map();
+    for (const d of [a, b]) for (const x of d.notes || []) { if (o.gone.notes[x.id]) continue; const h = byId.get(x.id); if (!h || noteT(x) > noteT(h)) byId.set(x.id, x); }
+    o.notes = [...byId.values()].sort((p, q) => (p.ts || 0) - (q.ts || 0) || (p.id < q.id ? -1 : 1));
+    return o;
+  }
+  const sig = d => JSON.stringify([d.page, d.hl, d.notes, d.gone]);
+  // marks are kept in the browser's database (room for pen drawings); mem is the copy in memory
+  const mem = {}; let mdb = null, warned = false;
+  const idb = (mode, fn) => new Promise((res, rej) => { const t = mdb.transaction('docs', mode), q = fn(t.objectStore('docs')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('storage')); });
+  function saveFailed() { setSync('err'); if (!warned) { warned = true; alert('Your marks could not be saved on this device (storage is full or blocked). Free some space, then make a small change so they are saved again.'); } }
+  function persist(p) {
+    if (mdb) idb('readwrite', s => s.put(mem[p], p)).catch(saveFailed);
+    else try { localStorage.setItem(docKey(p), JSON.stringify(mem[p])); } catch (e) { saveFailed(); }
+  }
+  const ready = (async () => {
+    try { mdb = await new Promise((res, rej) => { const r = indexedDB.open('upsc-marks', 1); r.onupgradeneeded = () => r.result.createObjectStore('docs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const keys = await idb('readonly', s => s.getAllKeys()), vals = await idb('readonly', s => s.getAll()); keys.forEach((k, i) => { mem[k] = vals[i]; }); } catch (e) { mdb = null; }
+    try { // marks saved by earlier versions lived in localStorage: move them over once
+      const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('upscBookDoc:')) old.push(k); }
+      for (const k of old) { const p = k.slice(12), d = JSON.parse(localStorage.getItem(k)); if (!d) continue; mem[p] = mergeDoc(mem[p] || emptyDoc(), d);
+        if (mdb) { await idb('readwrite', s => s.put(mem[p], p)); localStorage.removeItem(k); } }
+    } catch (e) {}
+  })();
   function loadDoc(p) {
-    let d = null; try { d = JSON.parse(localStorage.getItem(docKey(p))); } catch (e) {}
+    let d = mem[p];
     if (!d) { d = emptyDoc(); try { const pg = +localStorage.getItem('upscBookPage:' + p); if (pg) d.page = pg; const h = JSON.parse(localStorage.getItem('upscBookHL:' + p)); if (h) { d.hl = h; d.updated = 1; } } catch (e) {} }
     return Object.assign(emptyDoc(), d);
   }
   const marks = d => Object.values(d.hl || {}).reduce((s, a) => s + a.length, 0) + (d.notes || []).length;
   const shas = {}, timers = {}, dirty = {};
-  function setSync(s) { const el = document.querySelector('#pdfview .pv-sync'); if (el) el.textContent = { ok: '✓ Synced', busy: 'Syncing…', ro: 'Saved on this device only', local: 'Saved on this device (will sync when online)' }[s] || ''; if (el) el.title = s === 'ro' ? 'The access token is read-only, so marks cannot be saved to GitHub.' : ''; }
-  function storeDoc(p, d, wait) { d.updated = Date.now(); try { localStorage.setItem(docKey(p), JSON.stringify(d)); } catch (e) {} dirty[p] = 1; clearTimeout(timers[p]); timers[p] = setTimeout(() => pushDoc(p), wait || 4000); }
+  function setSync(s) { const el = document.querySelector('#pdfview .pv-sync'); if (el) el.textContent = { ok: '✓ Synced', busy: 'Syncing…', ro: 'Saved on this device only', local: 'Saved on this device (will sync when online)', err: '⚠ Not saved: storage full' }[s] || ''; if (el) el.title = s === 'ro' ? 'The access token is read-only, so marks cannot be saved to GitHub.' : ''; }
+  // d is the reader's working copy; it is merged into the stored copy so marks pulled from GitHub meanwhile are not lost
+  function storeDoc(p, d, wait) { d.updated = Date.now(); mem[p] = mergeDoc(d, mem[p] || emptyDoc()); persist(p); dirty[p] = 1; clearTimeout(timers[p]); timers[p] = setTimeout(() => pushDoc(p), wait || 4000); }
   async function pullDoc(p) {
-    if (api.meta) try { const m = await api.meta(remoteName(p)); if (m && m.text) { shas[p] = m.sha; const r = JSON.parse(m.text), l = loadDoc(p);
-      if ((r.updated || 0) > (l.updated || 0)) { try { localStorage.setItem(docKey(p), JSON.stringify(r)); } catch (e) {} setSync('ok'); } else if ((l.updated || 0) > (r.updated || 0)) { dirty[p] = 1; pushDoc(p); } else setSync('ok'); }
-      else if (m === null && loadDoc(p).updated) { dirty[p] = 1; pushDoc(p); } } catch (e) {}
+    if (api.meta) try { const m = await api.meta(remoteName(p)); if (m && m.text) { shas[p] = m.sha; const r = JSON.parse(m.text);
+      mem[p] = mergeDoc(mem[p] || emptyDoc(), r); persist(p);
+      if (sig(mem[p]) !== sig(mergeDoc(r, emptyDoc()))) { dirty[p] = 1; pushDoc(p); } else setSync('ok'); }
+      else if (m === null && mem[p] && mem[p].updated) { dirty[p] = 1; pushDoc(p); } } catch (e) {}
     return loadDoc(p);
   }
   async function pushDoc(p) {
-    clearTimeout(timers[p]); if (!dirty[p]) return; if (!api.put) { setSync('ro'); return; }
-    const d = loadDoc(p), body = JSON.stringify(d); setSync('busy');
-    try { shas[p] = await api.put(remoteName(p), body, shas[p]); if (loadDoc(p).updated === d.updated) delete dirty[p]; setSync('ok'); }
+    clearTimeout(timers[p]); if (!dirty[p] || !mem[p]) return; if (!api.put) { setSync('ro'); return; }
+    const d = mem[p]; setSync('busy');
+    try { shas[p] = await api.put(remoteName(p), JSON.stringify(d), shas[p]); if (mem[p] === d) delete dirty[p]; setSync('ok'); }
     catch (e) {
-      if (e.conflict) { try { const m = await api.meta(remoteName(p)); shas[p] = m && m.sha; const r = m && m.text && JSON.parse(m.text);
-        if (r && r.updated > d.updated) { localStorage.setItem(docKey(p), JSON.stringify(r)); delete dirty[p]; } else { shas[p] = await api.put(remoteName(p), body, shas[p]); delete dirty[p]; } setSync('ok'); } catch (x) { setSync(x.readonly ? 'ro' : 'local'); } }
+      if (e.conflict) { try { const m = await api.meta(remoteName(p)); shas[p] = m && m.sha; // another device saved first: merge its marks in, then save
+        if (m && m.text) { mem[p] = mergeDoc(mem[p], JSON.parse(m.text)); persist(p); }
+        const cur = mem[p]; shas[p] = await api.put(remoteName(p), JSON.stringify(cur), shas[p]); if (mem[p] === cur) delete dirty[p]; setSync('ok'); } catch (x) { setSync(x.readonly ? 'ro' : 'local'); } }
       else setSync(e.readonly ? 'ro' : 'local');
     }
   }
@@ -479,14 +516,14 @@ window.__initBooks = function (api) {
     function noteEl(note) {
       const d = document.createElement('div'); d.className = 'pg note'; d.dataset.id = note.id;
       d.innerHTML = `<div class="nt-h"><b>My note</b><span>after page ${note.after}</span><i></i><button class="iconbtn" data-n="undo">Undo stroke</button><button class="iconbtn" data-n="del">Delete</button></div><textarea rows="3" placeholder="Type here, or turn on 🖍 Mark and draw below…"></textarea><canvas></canvas>`;
-      const ta = d.querySelector('textarea'); ta.value = note.text || ''; ta.oninput = () => { note.text = ta.value; save(); };
-      d.querySelector('.nt-h').onclick = e => { const k = e.target.dataset.n; if (k === 'undo') { note.strokes.pop(); inkDraw(d.querySelector('canvas'), note.strokes); save(); } else if (k === 'del' && confirm('Delete this note page?')) { doc.notes = doc.notes.filter(x => x.id !== note.id); d.remove(); save(); } };
+      const ta = d.querySelector('textarea'); ta.value = note.text || ''; ta.oninput = () => { note.text = ta.value; note.t = Date.now(); save(); };
+      d.querySelector('.nt-h').onclick = e => { const k = e.target.dataset.n; if (k === 'undo') { note.strokes.pop(); note.t = Date.now(); inkDraw(d.querySelector('canvas'), note.strokes); save(); } else if (k === 'del' && confirm('Delete this note page?')) { doc.notes = doc.notes.filter(x => x.id !== note.id); doc.gone.notes[note.id] = Date.now(); d.remove(); save(); } };
       return d;
     }
     function placeNote(note) { const after = pgs[Math.min(pgs.length, Math.max(1, note.after)) - 1]; let ref = after; while (ref.nextSibling && ref.nextSibling.classList.contains('note')) ref = ref.nextSibling; const d = noteEl(note); ref.after(d); return d; }
     doc.notes.forEach(placeNote);
     const noteEls = () => [...sc.querySelectorAll('.pg.note')], noteOf = d => doc.notes.find(x => x.id === d.dataset.id);
-    function addNote() { if (mineOn) setMine(false); const note = { id: 'n' + Date.now().toString(36), after: cur, text: '', strokes: [], ts: Date.now() }; doc.notes.push(note); const d = placeNote(note); size(); save(); d.scrollIntoView({ block: 'center' }); }
+    function addNote() { if (mineOn) setMine(false); const note = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), after: cur, text: '', strokes: [], ts: Date.now(), t: Date.now() }; doc.notes.push(note); const d = placeNote(note); size(); save(); d.scrollIntoView({ block: 'center' }); }
     function size() { const w = Math.round(baseW() * zoom); pgs.forEach(p => { p.style.width = w + 'px'; p.style.height = Math.round(w * (p.dataset.r || ratio)) + 'px'; });
       noteEls().forEach(d => { d.style.width = w + 'px'; const cv = d.querySelector('canvas'); cv.style.height = Math.round(w * .9) + 'px'; inkDraw(cv, noteOf(d).strokes); }); }
     async function draw1(div) {
@@ -516,10 +553,10 @@ window.__initBooks = function (api) {
       if (drag.ink) { drag.ink.push([+x.toFixed(4), +y.toFixed(4)]); inkDraw(drag.cv, drag.note.strokes, drag.ink); return; }
       drag.box = [Math.min(x, drag.x), Math.min(y, drag.y), Math.abs(x - drag.x), Math.abs(y - drag.y)]; drag.tmp.style.cssText = `left:${drag.box[0] * 100}%;top:${drag.box[1] * 100}%;width:${drag.box[2] * 100}%;height:${drag.box[3] * 100}%`; });
     const endMark = () => { if (!drag) return; const d = drag; drag = null;
-      if (d.ink) { d.note.strokes.push(d.ink); inkDraw(d.cv, d.note.strokes); save(); return; }
+      if (d.ink) { d.note.strokes.push(d.ink); d.note.t = Date.now(); inkDraw(d.cv, d.note.strokes); save(); return; }
       d.tmp.remove(); const n = d.pg.dataset.n;
       if (d.box && d.box[2] > .02 && d.box[3] > .004) (doc.hl[n] = doc.hl[n] || []).push(d.box.map(v => +v.toFixed(4)));
-      else if (d.hit && doc.hl[n]) { doc.hl[n].splice(+d.hit.dataset.i, 1); if (!doc.hl[n].length) delete doc.hl[n]; } else return;
+      else if (d.hit && doc.hl[n]) { const gone = doc.hl[n].splice(+d.hit.dataset.i, 1)[0]; if (gone) doc.gone.hl[hlKey(n, gone)] = Date.now(); if (!doc.hl[n].length) delete doc.hl[n]; } else return;
       save(); paintHL(d.pg); };
     sc.addEventListener('pointerup', endMark); sc.addEventListener('pointercancel', endMark);
     // --- "My marks": only the highlighted pieces and the note pages, in book order
