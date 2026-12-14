@@ -1,5 +1,5 @@
 // caches the app shell so it opens offline; data is cached separately in IndexedDB
-const C = 'shell-2026-12-14-8fbc3a0d';
+const C = 'shell-2026-12-14-740abed7';
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'app.webmanifest', 'icon.svg', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs'])).then(() => self.skipWaiting())); });
 // only old app-shell caches are removed; 'upsc-books' (saved PDFs) and any other cache are kept
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shell-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

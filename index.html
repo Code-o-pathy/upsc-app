@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#ffffff"><script>try{var t=localStorage.getItem('pyqTheme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script><meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><title>PYQ Atlas</title>
 <meta name="claude:search" content="An explorer of the UPSC Civil Services syllabus with previous-year questions filed under each official syllabus heading, for Mains GS I–IV, Prelims GS, CSAT and the Philosophy optional. Browse by syllabus with per-heading counts, year heat strips and rising or falling trends, or read every paper question by question year by year. A hide-answers test mode lets you pick options and score yourself, with explanations and model answers. Similar to a topic-wise PYQ bank, question-paper reader or syllabus tracker.">
 <style>.lvl0 .verb{display:block;font-weight:400;color:var(--text-secondary);font-size:12px}.ex{white-space:pre-line;line-height:1.55}
+.xhits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--text-muted);padding:2px 0 6px}
+.xhits button{border:1px solid var(--border);background:var(--surface,transparent);color:inherit;border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.xhits button b{color:var(--accent)}
 </style>
 <style>
 .viz-root{color-scheme:light;
@@ -231,6 +234,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  <button class="iconbtn" id="ansbtn" title="Hide answers to test yourself; each question then gets its own Show answer button">Hide answers</button><span id="score" class="score"></span>
  <div class="ctl sgrow"><input type="search" id="q" placeholder="Search question text…"></div>
  </div>
+ <div class="xhits" id="xhits" hidden></div>
  <div class="hrow filters">
  <div class="ctl">Years <select id="y0"></select>–<select id="y1"></select></div>
  <div class="ctl">Sort <select id="sort"><option value="syl">Syllabus order</option><option value="cnt">Most asked</option><option value="up">Rising first</option><option value="down">Falling first</option></select></div>
@@ -806,6 +810,8 @@ showTheme();
 // ---------- metrics ----------
 function yearsInRange() { return EX[st.tab].years.filter(y => y >= st.y0 && y <= st.y1); }
 function matchQ(q) { return !st.q || (q.text + ' ' + (q.opts || []).join(' ') + ' ' + (q.passage || '')).toLowerCase().includes(st.q); }
+// English and Hindi have the same sections every year, so a trend would always be zero: none is shown
+const NOTREND = new Set(['english', 'hindi']);
 function metrics(n) {
   const E = EX[st.tab]; const ys = yearsInRange(); const P = paperOf(n);
   const per = {}; ys.forEach(y => per[y] = 0);
@@ -822,7 +828,7 @@ function metrics(n) {
   const valid = ys.filter(y => share[y] !== null);
   const W = Math.min(5, Math.floor(valid.length / 2));
   let trend = null;
-  if (W >= 2) {
+  if (W >= 2 && !NOTREND.has(st.tab)) {
     const rec = valid.slice(-W), pri = valid.slice(0, -W);
     const avg = a => a.reduce((s, y) => s + share[y], 0) / a.length;
     trend = { d: (avg(rec) - avg(pri)) * 100, rec: avg(rec) * 100, pri: avg(pri) * 100, recY: rec[0] + '–' + rec[rec.length - 1], priY: pri[0] + '–' + pri[pri.length - 1] };
@@ -831,6 +837,7 @@ function metrics(n) {
   return { per, share, total, trend, last, ys };
 }
 function trendHtml(t) {
+  if (NOTREND.has(st.tab)) return '<span class="trend"></span>';
   if (!t) return '<span class="trend flat">–</span>';
   const d = t.d; const a = Math.abs(d);
   if (a < 0.5) return `<span class="trend flat" title="Share ${t.priY}: ${t.pri.toFixed(1)}% → ${t.recY}: ${t.rec.toFixed(1)}%">≈ 0</span>`;
@@ -854,8 +861,9 @@ function renderTree() {
   const maxByDepth = {};
   E.order.forEach(n => { if (n.depth < 0) return; const m = M[n.id]; m.ys.forEach(y => { const s = m.share[y] || 0; maxByDepth[n.depth] = Math.max(maxByDepth[n.depth] || 0, s); }); });
   const yl = ys.length ? `<div class="yrs"><span>${ys[0]}</span><span>${ys[ys.length - 1]}</span></div>` : '';
-  let h = `<div class="legend"><span>Cell = share of that paper's questions in a year <span class="sw">${SEQ.map(v => `<i style="background:var(${v})"></i>`).join('')}</span> none → most (scale per level)</span><span>Trend = avg share last ${Math.min(5, Math.floor(ys.length / 2))} yrs minus earlier yrs, in % points</span><span>Questions can sit under several headings.</span></div>`;
-  h += `<div class="thead" style="--stripw:${stripw}px"><div>Official syllabus</div><div style="text-align:right">PYQs</div><div>${yl}</div><div style="text-align:right">Trend</div></div>`;
+  const noT = NOTREND.has(st.tab);
+  let h = noT ? `<div class="legend"><span>Every paper has the same sections, so there is no trend to show. A filled cell means the section was in that year’s paper.</span></div>` : `<div class="legend"><span>Cell = share of that paper's questions in a year <span class="sw">${SEQ.map(v => `<i style="background:var(${v})"></i>`).join('')}</span> none → most (scale per level)</span><span>Trend = avg share last ${Math.min(5, Math.floor(ys.length / 2))} yrs minus earlier yrs, in % points</span><span>Questions can sit under several headings.</span></div>`;
+  h += `<div class="thead" style="--stripw:${stripw}px"><div>Official syllabus</div><div style="text-align:right">PYQs</div><div>${yl}</div><div style="text-align:right">${noT ? '' : 'Trend'}</div></div>`;
   const sorter = arr => {
     if (st.sort === 'syl') return arr;
     const key = n => { const m = M[n.id]; if (st.sort === 'cnt') return -m.total; const d = m.trend ? m.trend.d : 0; return st.sort === 'up' ? -d : d; };
@@ -938,7 +946,7 @@ function renderDetail() {
   let h = `<div class="crumb">${esc(E.ex.tab)}${crumbs.length ? ' › ' + crumbs.map(esc).join(' › ') : ''}</div><h2>${n.code ? `<span class="lid">${esc(n.code)}</span>` : ''}${esc(n.label)}</h2>`;
   if (n.verbatim) h += `<div class="verbatim">Official syllabus: “${esc(n.verbatim)}”</div>`;
   const yrsAsked = m.ys.filter(y => m.per[y] > 0).length;
-  h += `<div class="stats"><div class="stat"><span>PYQs ${st.y0}–${st.y1}</span><b>${m.total}</b></div><div class="stat"><span>Years asked</span><b>${yrsAsked}/${m.ys.length}</b></div><div class="stat"><span>Last asked</span><b>${m.last || '—'}</b></div><div class="stat"><span>Trend</span><b style="font-size:15px;padding-top:4px">${trendHtml(m.trend)}</b></div></div>`;
+  h += `<div class="stats"><div class="stat"><span>PYQs ${st.y0}–${st.y1}</span><b>${m.total}</b></div><div class="stat"><span>Years asked</span><b>${yrsAsked}/${m.ys.length}</b></div><div class="stat"><span>Last asked</span><b>${m.last || '—'}</b></div>${NOTREND.has(st.tab) ? '' : `<div class="stat"><span>Trend</span><b style="font-size:15px;padding-top:4px">${trendHtml(m.trend)}</b></div>`}</div>`;
   h += `<div class="chart"><div class="ttl">Questions per year (click a bar to filter)</div>${sparkSvg(m)}</div>`;
   if (n.children && n.children.length) {
     const km = n.children.map(c => ({ c, m: metrics(c) })); const mx = Math.max(1, ...km.map(x => x.m.total));
@@ -1051,7 +1059,7 @@ function overviewHtml() {
   const up = cands.slice().sort((a, b) => b.m.trend.d - a.m.trend.d).slice(0, 10).filter(x => x.m.trend.d > 0);
   const dn = cands.slice().sort((a, b) => a.m.trend.d - b.m.trend.d).slice(0, 10).filter(x => x.m.trend.d < 0);
   const item = x => `<div class="ritem" data-go="${x.n.id}"><span>${esc(x.n.label)} <small>${esc(paperOf(x.n).label.split(':')[0])}</small></span>${trendHtml(x.m.trend)}</div>`;
-  h += `<div class="rise"><div class="ttl">Sub-headings gaining and losing share (last 5 years vs earlier, in the selected range; min 3 PYQs)</div><div class="cols"><div>${up.map(item).join('') || '<div class="empty">—</div>'}</div><div>${dn.map(item).join('') || '<div class="empty">—</div>'}</div></div></div>`;
+  if (!NOTREND.has(st.tab)) h += `<div class="rise"><div class="ttl">Sub-headings gaining and losing share (last 5 years vs earlier, in the selected range; min 3 PYQs)</div><div class="cols"><div>${up.map(item).join('') || '<div class="empty">—</div>'}</div><div>${dn.map(item).join('') || '<div class="empty">—</div>'}</div></div></div>`;
   // papers summary
   h += `<div class="kids"><div class="ttl">Papers / sections</div>${E.nodes.ROOT.children.map(c => { const m = metrics(c); return `<div class="kid" data-go="${c.id}"><span>${esc(c.label)}</span><span></span><span class="cnt">${m.total}</span>${trendHtml(m.trend)}</div>`; }).join('')}</div>`;
   h += `<div class="note">${D.about}</div>`;
@@ -1065,7 +1073,16 @@ $('#detail').addEventListener('click', e => {
   if (e.target.id === 'rclr') { st.rHead = ''; renderDetail(); return; }
   if (e.target.id === 'clry') { e.preventDefault(); st.yearSel = null; renderDetail(); }
 });
+// search covers every paper: other tabs that also match are offered under the search box
+function renderXHits() {
+  const el = $('#xhits'); if (!st.q) { el.hidden = true; el.innerHTML = ''; return; }
+  const name = k => SUBNAME[k] ? (k === 'mains' ? 'Mains GS' : SUBNAME[k]) : (TABNAME[k] || D.exams[k].tab.replace(/\s*\(Optional\)/, ''));
+  const hits = Object.keys(EX).filter(k => k !== st.tab).map(k => [k, EX[k].ex.questions.filter(matchQ).length]).filter(x => x[1]);
+  el.hidden = false; el.innerHTML = hits.length ? 'Also found in: ' + hits.map(([k, c]) => `<button data-k="${k}">${esc(name(k))} <b>${c}</b></button>`).join('') : 'Not found in any other paper.';
+}
+$('#xhits').onclick = e => { const b = e.target.closest('button'); if (b) goTab(b.dataset.k); };
 function render() {
+  renderXHits();
   const g = grpOf(st.tab);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab || (g && b.dataset.k === g.id)));
   const sub = $('#subtabs'); sub.hidden = !g;
