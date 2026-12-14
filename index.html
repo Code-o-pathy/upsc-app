@@ -726,16 +726,21 @@ $('#mbackbtn').onclick = () => { if (history.state && history.state.m) history.b
 $('#mans').onclick = () => $('#ansbtn').click();
 
 // ---------- controls ----------
-// the three optional subjects share one "Optional" tab with a subject picker under it
+// tab groups: "Mains" (GS, Essay, English, Hindi) and "Optional" (the three optional subjects), each with a picker under it
 const OPT = ['philosophy', 'sociology', 'anthropology'].filter(k => D.exams[k]);
-const TABNAME = { mains: 'Mains GS', prelims: 'Prelims GS', csat: 'CSAT' };
-let lastOpt = OPT[0]; try { const o = localStorage.getItem('pyqOpt'); if (OPT.includes(o)) lastOpt = o; } catch (e) {}
-$('#tabs').innerHTML = Object.keys(D.exams).filter(k => !OPT.includes(k)).map(k => `<button data-k="${k}">${esc(TABNAME[k] || D.exams[k].tab)}</button>`).join('') + (OPT.length ? '<button data-k="__opt">Optional</button>' : '');
-$('#subtabs').innerHTML = OPT.map(k => `<button data-k="${k}">${esc(D.exams[k].tab.replace(/\s*\(Optional\)/, ''))}</button>`).join('');
+const MAINSG = ['mains', 'essay', 'english', 'hindi'].filter(k => D.exams[k]);
+const GROUPS = [{ id: '__mains', name: 'Mains', keys: MAINSG }, { id: '__opt', name: 'Optional', keys: OPT }].filter(g => g.keys.length);
+const grpOf = k => GROUPS.find(g => g.keys.includes(k));
+const SUBNAME = { mains: 'GS I–IV', essay: 'Essay', english: 'English', hindi: 'Hindi' };
+const TABNAME = { prelims: 'Prelims GS', csat: 'CSAT' };
+let lastIn = {}; try { lastIn = JSON.parse(localStorage.getItem('pyqLast') || '{}'); } catch (e) {}
+{ const seen = new Set();
+  $('#tabs').innerHTML = Object.keys(D.exams).map(k => { const g = grpOf(k); if (g) { if (seen.has(g.id)) return ''; seen.add(g.id); return `<button data-k="${g.id}">${esc(g.name)}</button>`; } return `<button data-k="${k}">${esc(TABNAME[k] || D.exams[k].tab)}</button>`; }).join(''); }
 function goTab(k) {
-  if (k === '__opt') k = lastOpt; if (!D.exams[k]) return;
-  if (OPT.includes(k)) lastOpt = k;
-  try { localStorage.setItem('pyqTab', k); if (OPT.includes(k)) localStorage.setItem('pyqOpt', k); } catch (e) {}
+  const gi = GROUPS.find(g => g.id === k); if (gi) k = (gi.keys.includes(lastIn[gi.id]) ? lastIn[gi.id] : gi.keys[0]);
+  if (!D.exams[k]) return;
+  const g = grpOf(k); if (g) lastIn[g.id] = k;
+  try { localStorage.setItem('pyqTab', k); localStorage.setItem('pyqLast', JSON.stringify(lastIn)); } catch (e) {}
   st.tab = k; st.sel = null; st.yearSel = null; st.rHead = ''; st.rYear = null; initYears(); render();
 }
 $('#tabs').onclick = $('#subtabs').onclick = e => { const k = e.target.dataset.k; if (k) goTab(k); };
@@ -926,7 +931,7 @@ function readerHtml() {
   if (st.rHead && !E.nodes[st.rHead]) st.rHead = '';
   const opt = (v, l, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${l}</option>`;
   // step-by-step heading filter: one box per syllabus level; the next box appears only after a choice, and only if that heading has sub-headings
-  const LEVELS = { mains: ['Paper', 'Topic', 'Sub-topic'], prelims: ['Subject', 'Topic', 'Sub-topic'], csat: ['Area', 'Topic'], sociology: ['Paper', 'Unit', 'Topic', 'Sub-topic'], anthropology: ['Paper', 'Unit', 'Topic', 'Sub-topic'], philosophy: ['Paper', 'Topic', 'Sub-topic'] }[st.tab] || [];
+  const LEVELS = { essay: ['Theme'], english: ['Section'], hindi: ['Section'], mains: ['Paper', 'Topic', 'Sub-topic'], prelims: ['Subject', 'Topic', 'Sub-topic'], csat: ['Area', 'Topic'], sociology: ['Paper', 'Unit', 'Topic', 'Sub-topic'], anthropology: ['Paper', 'Unit', 'Topic', 'Sub-topic'], philosophy: ['Paper', 'Topic', 'Sub-topic'] }[st.tab] || [];
   const chain = []; for (let n = st.rHead ? E.nodes[st.rHead] : null; n && n.depth >= 0; n = n.parent) chain.unshift(n);
   const inRange = id => { let k = 0; for (const q of E.qset[id]) { const x = E.qById[q]; if (x.year >= st.y0 && x.year <= st.y1) k++; } return k; };
   let headSel = '<div class="rcas">';
@@ -975,7 +980,7 @@ $('#detail').addEventListener('click', e => {
   }
 });
 // syllabus path for a question's heading: subtopic · sub-section · section · paper · exam
-const EXAM_NAME = { mains: 'Mains', prelims: 'Prelims', csat: 'Prelims', philosophy: 'Mains Optional' };
+const EXAM_NAME = { mains: 'Mains', essay: 'Mains', english: 'Mains (qualifying)', hindi: 'Mains (qualifying)', prelims: 'Prelims', csat: 'Prelims', philosophy: 'Mains Optional' };
 const PAPER_NAME = { mains: q => q.paperLabel.replace('GS-', 'GS-').replace(/-(\d)$/, (m, d) => '-' + ['', 'I', 'II', 'III', 'IV'][d]), prelims: () => 'GS Paper I', csat: () => 'CSAT (Paper II)', philosophy: q => q.paperLabel.replace('Philosophy', 'Philosophy Paper') };
 function pathOf(n, q) {
   const cut = t => (t = String(t).replace(/\s+/g, ' ').trim()).length > 42 ? t.slice(0, 40).replace(/\s+\S*$/, '') + '…' : t;
@@ -1024,9 +1029,10 @@ $('#detail').addEventListener('click', e => {
   if (e.target.id === 'clry') { e.preventDefault(); st.yearSel = null; renderDetail(); }
 });
 function render() {
-  const inOpt = OPT.includes(st.tab);
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab || (inOpt && b.dataset.k === '__opt')));
-  $('#subtabs').hidden = !inOpt; document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab));
+  const g = grpOf(st.tab);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab || (g && b.dataset.k === g.id)));
+  const sub = $('#subtabs'); sub.hidden = !g;
+  if (g) { sub.innerHTML = g.keys.map(k => `<button data-k="${k}">${esc(SUBNAME[k] || D.exams[k].tab.replace(/\s*\(Optional\)/, ''))}</button>`).join(''); sub.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === st.tab)); }
   renderTree(); renderDetail();
 }
 function setHide(h) { st.hide = h; document.querySelector('.viz-root').classList.toggle('hideans', h); const b = $('#ansbtn'); b.textContent = h ? 'Show answers' : 'Hide answers'; b.classList.toggle('on', h); $('#mans').textContent = b.textContent; $('#mans').classList.toggle('on', h); try { localStorage.setItem('pyqHideAns2', h ? '1' : '0'); } catch (e) {} document.querySelectorAll('.q.reveal').forEach(q => q.classList.remove('reveal')); document.querySelectorAll('.pick-ok,.pick-bad').forEach(l => l.classList.remove('pick-ok', 'pick-bad')); score.right = score.wrong = 0; showScore(); }
