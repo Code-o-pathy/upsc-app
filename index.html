@@ -112,6 +112,18 @@ h2{font-size:17px;margin:2px 0 2px}
 .q details.model .ma{margin-top:6px;padding:10px 12px;background:var(--surface-2);border-radius:6px;line-height:1.55}
 .q details.model .ma p{margin:0 0 6px}.q details.model .ma ul{margin:4px 0 6px;padding-left:18px}.q details.model .ma li{margin:2px 0}
 .q details.model .ma .mnote{font-size:11px;color:var(--text-muted)}
+.btd{margin-top:7px;border-top:1px dashed var(--border);padding-top:6px;font-size:13px}.btd summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--text-secondary);font-size:12.5px;list-style:none}.btd summary::-webkit-details-marker{display:none}.btd summary::after{content:"▸";margin-left:auto;color:var(--text-muted)}.btd[open] summary::after{content:"▾"}
+.btb{font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap;border:1px solid var(--border)}.btb.repeat{background:var(--accent);color:#fff;border-color:var(--accent)}.btb.basics{background:var(--accent-soft);color:var(--text-primary);border-color:var(--accent)}.btb.none{background:var(--surface-2);color:var(--text-secondary)}
+.btin{padding-top:4px}.btk{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-top:9px}.btq{background:var(--surface-2);border-radius:8px;padding:7px 10px;margin-top:3px;overflow-wrap:anywhere}.btq[data-jid]{cursor:pointer}.btq b,.bte b{color:var(--accent)}.btgo{color:var(--accent);font-size:12px;white-space:nowrap}
+.bt2{margin-top:8px;color:var(--text-secondary)}.diff{color:#b25c00}[data-theme=dark] .diff{color:#e0a050}
+.bthd{margin-top:6px;font-weight:600;font-size:12.5px;cursor:pointer;color:var(--text-primary)}.bthd small{font-weight:400;color:var(--text-muted)}.bte{padding:4px 0 4px 10px;border-left:2px solid var(--border);margin-left:2px;cursor:pointer;overflow-wrap:anywhere}.bte:hover{border-left-color:var(--accent)}.bte.none,.bte.more{color:var(--text-muted);cursor:default}.bte.more{cursor:pointer}
+.q.flash{outline:2px solid var(--accent);outline-offset:2px}
+.btsum{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:10px}.btsum .ttl{font-size:12px;color:var(--text-secondary);margin-bottom:6px}.btrow{display:grid;grid-template-columns:96px 1fr 70px;gap:8px;align-items:center;font-size:12.5px;padding:2px 0}.btrow .cnt{text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.btbar{display:flex;height:12px;border-radius:4px;overflow:hidden;gap:2px}.btbar i{display:block;height:100%}.btbar .r,.btleg .r::before{background:var(--accent)}.btbar .b,.btleg .b::before{background:color-mix(in srgb,var(--accent) 38%,var(--surface-2))}.btbar .n,.btleg .n::before{background:var(--border)}
+.btleg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:11.5px;color:var(--text-secondary);margin-top:6px}.btleg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+#btview{max-width:1000px}.btmode{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.btmode .on{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.bttbl{overflow-x:auto;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px}.bttbl table{border-collapse:separate;border-spacing:2px;font-size:12.5px;font-variant-numeric:tabular-nums}.bttbl th{font-weight:600;color:var(--text-secondary);padding:3px 5px;text-align:right}.bttbl .l{text-align:left;position:sticky;left:0;background:var(--surface-1);white-space:nowrap;padding-right:8px}.bttbl td.c{padding:5px 6px;text-align:right;border-radius:4px;cursor:pointer;min-width:36px}.bttbl td.c:hover{outline:2px solid var(--accent)}.bttbl td.t{text-align:right;padding:5px 6px;font-weight:700}.bttbl td.f{text-align:right;color:var(--text-muted)}
+.btnote{font-size:12.5px;color:var(--text-secondary);margin:8px 0;line-height:1.5}.btnote p{margin:0 0 8px}
 .q details.model .ma .mh{font-weight:700;margin:10px 0 3px;padding-bottom:2px;border-bottom:1px solid var(--border)}
 .dg{margin:8px 0 10px;padding:8px;border:1px dashed var(--border);border-radius:8px;background:var(--surface-1);overflow-x:auto}
 .dg .dgt{font-size:11.5px;font-weight:700;color:var(--text-secondary);text-align:center;margin-bottom:6px}
@@ -248,7 +260,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  <div class="tabs" id="tabs"></div>
  <div class="tabs sub" id="subtabs" hidden></div>
  <div class="hrow tools">
- <div class="tabs" id="mode" title="By syllabus: tree with counts and trends. By PYQs: every question in paper order, year by year, filtered by year and heading."><button data-m="tree" class="on">By syllabus</button><button data-m="read">By PYQs</button></div>
+ <div class="tabs" id="mode" title="By syllabus: tree with counts and trends. By PYQs: every question in paper order, year by year, filtered by year and heading."><button data-m="tree" class="on">By syllabus</button><button data-m="read">By PYQs</button><button data-m="bt" title="How much of each year's papers the earlier papers already covered">Backtest</button></div>
  <button class="iconbtn" id="ansbtn" title="Hide answers to test yourself; each question then gets its own Show answer button">Hide answers</button><span id="score" class="score"></span>
  <div class="ctl sgrow"><input type="search" id="q" placeholder="Search question text…"></div>
  </div>
@@ -792,7 +804,7 @@ function md(s) {
   if (dg) out += dgm(dg.type, dg.title, dg.lines);
   return out + (ul ? '</ul>' : '');
 }
-const st = { tab: Object.keys(D.exams)[0], y0: null, y1: null, sort: 'syl', q: '', open: new Set(), sel: null, yearSel: null, mode: 'tree', rYear: null, rHead: '', rOrder: 'new', study: false };
+const st = { tab: Object.keys(D.exams)[0], y0: null, y1: null, sort: 'syl', q: '', open: new Set(), sel: null, yearSel: null, mode: 'tree', rYear: null, rHead: '', rOrder: 'new', study: false, rBt: '', btM: 'coveredM', btOpt: '' };
 try { const t0 = localStorage.getItem('pyqTab'); if (D.exams[t0]) st.tab = t0; } catch (e) {}
 const SEQ = ['--seq-0','--seq-1','--seq-2','--seq-3','--seq-4','--seq-5','--seq-6'];
 
@@ -835,9 +847,10 @@ $('#mans').onclick = () => $('#ansbtn').click();
 // tab groups: "Mains" (GS, Essay, English, Hindi) and "Optional" (the three optional subjects), each with a picker under it
 const OPT = ['philosophy', 'sociology', 'anthropology'].filter(k => D.exams[k]);
 const MAINSG = ['mains', 'essay', 'english', 'hindi'].filter(k => D.exams[k]);
-const GROUPS = [{ id: '__mains', name: 'Mains', keys: MAINSG }, { id: '__opt', name: 'Optional', keys: OPT }].filter(g => g.keys.length);
+const PREG = ['prelims', 'csat'].filter(k => D.exams[k]);
+const GROUPS = [{ id: '__mains', name: 'Mains', keys: MAINSG }, { id: '__pre', name: 'Prelims', keys: PREG }, { id: '__opt', name: 'Optional', keys: OPT }].filter(g => g.keys.length);
 const grpOf = k => GROUPS.find(g => g.keys.includes(k));
-const SUBNAME = { mains: 'GS I–IV', essay: 'Essay', english: 'English', hindi: 'Hindi' };
+const SUBNAME = { mains: 'GS I–IV', essay: 'Essay', english: 'English', hindi: 'Hindi', prelims: 'GS Paper I', csat: 'CSAT (Paper II)' };
 const TABNAME = { prelims: 'Prelims GS', csat: 'CSAT' };
 let lastIn = {}; try { lastIn = JSON.parse(localStorage.getItem('pyqLast') || '{}'); } catch (e) {}
 { const seen = new Set();
@@ -1004,6 +1017,7 @@ function sparkSvg(m) {
 function hl(t) { const s = esc(t); if (!st.q) return s; const i = s.toLowerCase().indexOf(esc(st.q).toLowerCase()); if (i < 0) return s; return s.slice(0, i) + '<mark>' + s.slice(i, i + st.q.length) + '</mark>' + s.slice(i + st.q.length); }
 function renderDetail() {
   const E = EX[st.tab]; const det = $('#detail');
+  if (st.mode === 'bt') { det.innerHTML = btOverview(); return; }
   if (st.mode === 'read') { det.innerHTML = readerHtml(); return; }
   if (!st.sel || (isPhone() && !st.mpage)) { det.innerHTML = overviewHtml(); return; }
   const n = E.nodes[st.sel]; const m = metrics(n); $('#mtitle').textContent = n.label;
@@ -1052,15 +1066,18 @@ function readerHtml() {
   }
   headSel += st.rHead ? '<button class="iconbtn rclr" id="rclr" title="Clear the heading filter">Clear</button>' : ''; headSel += '</div>';
   const yearSel = `<select id="ryear">${opt('all', `All years (${st.y0}–${st.y1})`, st.rYear)}${ys.slice().reverse().map(y => opt(y, y, st.rYear)).join('')}</select>`;
+  const hasBt = !!E.ex.bt; if (!hasBt) st.rBt = '';
+  const btSel = hasBt ? `<select id="rbt" title="Past-paper check: what earlier papers already covered">${opt('', 'All grades', st.rBt)}${opt('cov', 'Covered (repeat + basics)', st.rBt)}${opt('repeat', 'Repeat', st.rBt)}${opt('basics', 'Basics', st.rBt)}${opt('none', 'Not covered', st.rBt)}</select>` : '';
   const pool = st.rHead ? [...E.qset[st.rHead]].map(id => E.qById[id]) : E.ex.questions;
-  const qs = pool.filter(q => q.year >= st.y0 && q.year <= st.y1 && (st.rYear === 'all' || q.year === +st.rYear) && matchQ(q));
+  const qs = pool.filter(q => q.year >= st.y0 && q.year <= st.y1 && (st.rYear === 'all' || q.year === +st.rYear) && matchQ(q) && (!st.rBt || (q.bt && (st.rBt === 'cov' ? q.bt.l !== 'none' : q.bt.l === st.rBt))));
   qs.sort((a, b) => (st.rOrder === 'old' ? a.year - b.year : b.year - a.year) || a.paper.localeCompare(b.paper) || (parseFloat(a.qno) || 999) - (parseFloat(b.qno) || 999) || String(a.qno).localeCompare(String(b.qno)));
   const yi = st.rYear === 'all' ? -1 : ys.indexOf(+st.rYear);
   let h = `<div id="reader"><div class="rbar">
     <button class="iconbtn" id="rprev" ${yi <= 0 ? 'disabled' : ''} title="Previous year">‹</button>${yearSel}<button class="iconbtn" id="rnext" ${yi < 0 || yi >= ys.length - 1 ? 'disabled' : ''} title="Next year">›</button>
     ${headSel}
-    <select id="rorder">${opt('new', 'Newest first', st.rOrder)}${opt('old', 'Oldest first', st.rOrder)}</select>
+    ${btSel}<select id="rorder">${opt('new', 'Newest first', st.rOrder)}${opt('old', 'Oldest first', st.rOrder)}</select>
     <b style="color:var(--text-primary);margin-left:auto">${qs.length} question${qs.length === 1 ? '' : 's'}</b></div>`;
+  if (hasBt && st.rYear !== 'all' && E.ex.bt[st.rYear]) h += `<div class="btsum"><div class="ttl">Past-paper check, ${st.rYear}: marks' worth of questions that earlier papers already covered</div>${Object.entries(E.ex.bt[st.rYear]).map(([p, v]) => `<div class="btrow"><span>${esc(p)}</span>${btBar(v)}<span class="cnt">${v.coveredM} / ${v.full}</span></div>`).join('')}${BTLEG}</div>`;
   if (!qs.length) h += '<div class="empty">No questions for this selection.</div>';
   let cy = null, cp = null, pp = null, i = 0;
   for (const q of qs) {
@@ -1070,9 +1087,9 @@ function readerHtml() {
   return h + '</div>';
 }
 function setMode(m) {
-  st.mode = m; document.querySelector('main').classList.toggle('read', m === 'read');
+  st.mode = m; document.querySelector('main').classList.toggle('read', m !== 'tree');
   document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  $('#expand').style.display = $('#sort').parentNode.style.display = m === 'read' ? 'none' : '';
+  $('#expand').style.display = $('#sort').parentNode.style.display = m !== 'tree' ? 'none' : '';
   render();
 }
 $('#mode').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
@@ -1080,6 +1097,8 @@ $('#detail').addEventListener('change', e => {
   if (e.target.id === 'ryear') st.rYear = e.target.value === 'all' ? 'all' : +e.target.value;
   else if (e.target.classList.contains('rlev')) st.rHead = e.target.value || e.target.dataset.parent || '';
   else if (e.target.id === 'rorder') st.rOrder = e.target.value;
+  else if (e.target.id === 'rbt') st.rBt = e.target.value;
+  else if (e.target.id === 'btopt') st.btOpt = e.target.value;
   else return;
   renderDetail(); $('#detail').scrollTop = 0;
 });
@@ -1089,6 +1108,44 @@ $('#detail').addEventListener('click', e => {
     if (ys[i]) { st.rYear = ys[i]; renderDetail(); $('#detail').scrollTop = 0; }
   }
 });
+// ---------- backtest: what earlier papers already covered ----------
+const BTL = { repeat: 'Repeat', basics: 'Basics', none: 'Not covered' };
+const BTLEG = '<div class="btleg"><span class="r">Repeat: same question or fact asked before</span><span class="b">Basics: topic asked before</span><span class="n">Not covered</span></div>';
+function btBar(v) { const r = v.repeatM, b = v.basicsM, n = Math.max(0, v.full - r - b); return `<div class="btbar">${r ? `<i class="r" style="flex:${r}"></i>` : ''}${b ? `<i class="b" style="flex:${b}"></i>` : ''}${n ? `<i class="n" style="flex:${n}"></i>` : ''}</div>`; }
+function btRef(r) { return `<div class="btq"${r.id && D.exams[r.k] ? ` data-jk="${r.k}" data-jid="${esc(r.id)}" data-jy="${r.y}" title="Open this question"` : ''}><b>${r.y || ''}${r.e ? ' ' + esc(r.e) : ''}</b> — ${esc(r.q)}${r.id && D.exams[r.k] ? ' <span class="btgo">open ›</span>' : ''}</div>`; }
+function btBlock(q) { const b = q.bt; if (!b) return '';
+  let h = `<details class="btd" data-q="${esc(q.id)}"><summary><span class="btb ${b.l}">${BTL[b.l]}</span><span class="bts">${b.l === 'none' ? 'Not covered by earlier papers' : 'Covered by earlier papers'}${b.t ? ' · ' + esc(b.t) : ''}${b.l2 && b.l2 !== b.l ? ' · <span class="diff">judges differ</span>' : ''}</span></summary><div class="btin">`;
+  if (b.r) h += `<div class="btk">${b.l === 'repeat' ? 'Earlier question it repeats' : 'Earlier question on the same topic'}</div>` + btRef(b.r);
+  h += `<div class="btk">Why this grade</div><div>${esc(b.w) || '—'}</div>`;
+  if (b.l2) h += `<div class="bt2${b.l2 !== b.l ? ' diff' : ''}">Second judge: <b>${BTL[b.l2]}</b>${b.w2 ? ' — ' + esc(b.w2) : ''}</div>`;
+  return h + `<div class="btk">Every earlier question under the same syllabus heading</div><div class="btl" data-fill="1"></div></div></details>`; }
+document.addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('btd') || !d.open) return; const box = d.querySelector('.btl'); if (!box || !box.dataset.fill) return; delete box.dataset.fill;
+  const E = EX[st.tab], q = E.qById[d.dataset.q]; if (!q) return; let h = '';
+  for (const t of (q.tags || []).filter(t => E.nodes[t])) { const prev = [...E.qset[t]].map(id => E.qById[id]).filter(x => x.year < q.year).sort((a, b) => b.year - a.year || String(a.qno).localeCompare(String(b.qno)));
+    h += `<div class="bthd" data-go="${t}" title="Open this heading">${pathOf(E.nodes[t], q).slice(0, 3).map(esc).join(' · ')} <small>${prev.length} earlier</small></div>`;
+    h += prev.slice(0, 15).map(x => `<div class="bte" data-jk="${st.tab}" data-jid="${esc(x.id)}" data-jy="${x.year}"><b>${x.year}</b> ${esc(x.text.replace(/\s+/g, ' ').slice(0, 150))}${x.text.length > 150 ? '…' : ''}</div>`).join('');
+    h += prev.length > 15 ? `<div class="bte more" data-go="${t}">…and ${prev.length - 15} more: open this heading</div>` : prev.length ? '' : `<div class="bte none">None before ${q.year} in this paper.</div>`; }
+  box.innerHTML = h || '<div class="bte none">This question is not filed under a syllabus heading.</div>'; }, true);
+function jumpQ(k, id, y) { if (!D.exams[k]) return; if (k !== st.tab) goTab(k); st.q = ''; $('#q').value = ''; if (y < st.y0) { st.y0 = y; $('#y0').value = y; } if (y > st.y1) { st.y1 = y; $('#y1').value = y; }
+  st.rHead = ''; st.rYear = y; st.rBt = ''; setMode('read'); setTimeout(() => { const el = document.getElementById('qc-' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); } }, 60); }
+document.addEventListener('click', e => { const j = e.target.closest('[data-jid]'); if (j) { e.preventDefault(); e.stopPropagation(); jumpQ(j.dataset.jk, j.dataset.jid, +j.dataset.jy); return; }
+  const c = e.target.closest('td[data-bk]'); if (c) { const y = +c.dataset.by; goTab(c.dataset.bk); if (y < st.y0) { st.y0 = y; $('#y0').value = y; } st.rYear = y; st.rBt = ''; setMode('read'); $('#detail').scrollTop = 0; window.scrollTo(0, 0); return; }
+  const m = e.target.closest('[data-btm]'); if (m) { st.btM = m.dataset.btm; renderDetail(); } }, true);
+function btOverview() { const k = st.btM, rows = [], yrs = new Set();
+  for (const [ek, ex] of Object.entries(D.exams)) if (ex.bt) for (const [y, ps] of Object.entries(ex.bt)) { yrs.add(+y); for (const [p, v] of Object.entries(ps)) { let r = rows.find(r => r.p === p); if (!r) rows.push(r = { p, ek, v: {} }); r.v[y] = v; } }
+  if (!rows.length) return '<div class="empty">No backtest data in this build.</div>';
+  const RO = ['prelims', 'mains', 'essay', 'philosophy', 'sociology', 'anthropology']; rows.sort((x, y) => RO.indexOf(x.ek) - RO.indexOf(y.ek) || x.p.localeCompare(y.p));
+  const ys = [...yrs].sort(), opts = OPT.filter(o => D.exams[o].bt); if (!opts.includes(st.btOpt)) st.btOpt = opts.includes('philosophy') ? 'philosophy' : opts[0] || '';
+  const shade = (v, f) => { const a = Math.max(0, Math.min(1, v / f)); return `background:color-mix(in srgb,var(--accent) ${Math.round(a * 80)}%,var(--surface-1));color:${a > .6 ? '#fff' : 'var(--text-primary)'}`; };
+  const inTotal = r => r.ek === 'mains' || r.ek === 'essay' || r.ek === st.btOpt, tot = y => rows.filter(inTotal).reduce((s, r) => s + ((r.v[y] || {})[k] || 0), 0);
+  let h = `<div id="btview"><h2>Backtest: what earlier papers already covered</h2><div class="verbatim">If someone studied only the earlier papers, plus the basics of every topic those papers touched, how much of each year's exam was already on prepared ground?</div>`;
+  h += `<div class="btmode"><button class="iconbtn${k === 'coveredM' ? ' on' : ''}" data-btm="coveredM">Covered (repeat + basics)</button><button class="iconbtn${k === 'repeatM' ? ' on' : ''}" data-btm="repeatM">Close repeats only</button></div>`;
+  h += `<div class="bttbl"><table><tr><th class="l">Paper</th><th>of</th>${ys.map(y => `<th>${String(y).slice(2)}</th>`).join('')}</tr>`;
+  for (const r of rows) h += `<tr><td class="l">${esc(r.p)}</td><td class="f">${Object.values(r.v)[0].full}</td>${ys.map(y => r.v[y] ? `<td class="c" data-bk="${r.ek}" data-by="${y}" style="${shade(r.v[y][k], r.v[y].full)}">${r.v[y][k]}</td>` : '<td></td>').join('')}</tr>`;
+  h += `<tr><td class="l"><b>Mains total</b></td><td class="f">1750</td>${ys.map(y => `<td class="t">${tot(y)}</td>`).join('')}</tr></table></div>`;
+  h += `<div class="btnote">Tap a cell to open that year's paper with every question graded. Mains total = GS-1 to GS-4 + Essay + <select id="btopt">${opts.map(o => `<option value="${o}"${o === st.btOpt ? ' selected' : ''}>${esc(D.exams[o].tab.replace(/\s*\(Optional\)/, ''))}</option>`).join('')}</select></div>`;
+  h += `<div class="kids"><div class="ttl">How to read this</div><div class="btnote"><p><span class="btb repeat">Repeat</span> the same question, fact or argument was asked before. <span class="btb basics">Basics</span> the topic was asked before and the question is answerable from the standard chapter on it (current affairs inside an asked topic count). <span class="btb none">Not covered</span> a new topic, or detail well beyond the basics.</p><p>Each year was compared with every paper from 2005 up to the year before (the 2026 run looked back to 2009), with Prelims, Mains, Essay and the optionals treated as one pool. Prelims is marks at +2 per covered question, the rest skipped. Other papers show the marks carried by covered questions, scaled to 250; this is how much of the paper was on prepared ground, not a predicted score.</p><p>Each grade is one model judge's call. A second judge re-graded 908 GS questions blind and agreed on covered-or-not for 93% of Prelims and 95% of Mains, running 2–4 points stricter; where the two differ the question says so. Open any question's “Covered by earlier papers” line to see the earlier question behind the grade and every earlier question under the same syllabus heading.</p></div></div></div>`;
+  return h; }
 // syllabus path for a question's heading: subtopic · sub-section · section · paper · exam
 const EXAM_NAME = { mains: 'Mains', essay: 'Mains', english: 'Mains (qualifying)', hindi: 'Mains (qualifying)', prelims: 'Prelims', csat: 'Prelims', philosophy: 'Mains Optional' };
 const PAPER_NAME = { mains: q => q.paperLabel.replace('GS-', 'GS-').replace(/-(\d)$/, (m, d) => '-' + ['', 'I', 'II', 'III', 'IV'][d]), prelims: () => 'GS Paper I', csat: () => 'CSAT (Paper II)', philosophy: q => q.paperLabel.replace('Philosophy', 'Philosophy Paper') };
@@ -1113,7 +1170,7 @@ function qHtml(q, selId, prevPid, num) {
   if (q.opts && q.opts.length) opts = `<ol class="opts" type="a">${q.opts.map((o, i) => `<li class="${q.ans === 'abcd'[i] ? 'ans' : ''}">${'abcd'[i]}) ${hl(o)}${q.ans === 'abcd'[i] ? '<span class="tick"> ✓</span>' : ''}</li>`).join('')}</ol>`;
   const expl0 = (q.expl ? `<details><summary>Explanation</summary><div class="ex">${esc(q.expl)}</div></details>` : '') + (q.model ? `<details class="model"><summary>Model answer${q.checked ? ' <span class="chk" title="Facts in this answer were checked against sources">✓ Checked</span>' : ''}</summary><div class="ma">${md(q.model)}</div></details>` : '');
   const expl = (q.ans || expl0) ? `<button class="showans">Show answer</button><div class="ansblock">${expl0}</div>` : '';
-  return `<div class="q"><div class="meta"><span class="chip paper">${esc(q.paperLabel || q.paper)}</span><span class="chip">${q.year}</span>${q.qno ? `<span class="chip">Q${esc(q.qno)}</span>` : ''}${q.marks ? `<span class="chip">${esc(q.marks)} marks</span>` : ''}${q.src ? `<span class="chip off" title="${esc(q.srcNote || '')}">${esc(q.src)}</span>` : ''}</div>${pbox}${pas}<div class="txt">${num ? `<span class="qn">${num}.</span>` : ''}${hl(q.text)}</div>${figs}${opts}${expl}</div>`;
+  return `<div class="q" id="qc-${esc(q.id)}"><div class="meta"><span class="chip paper">${esc(q.paperLabel || q.paper)}</span><span class="chip">${q.year}</span>${q.qno ? `<span class="chip">Q${esc(q.qno)}</span>` : ''}${q.marks ? `<span class="chip">${esc(q.marks)} marks</span>` : ''}${q.src ? `<span class="chip off" title="${esc(q.srcNote || '')}">${esc(q.src)}</span>` : ''}</div>${pbox}${pas}<div class="txt">${num ? `<span class="qn">${num}.</span>` : ''}${hl(q.text)}</div>${figs}${opts}${expl}${btBlock(q)}</div>`;
 }
 function overviewHtml() {
   const E = EX[st.tab]; const ex = E.ex;
