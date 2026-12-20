@@ -69,7 +69,7 @@ a{color:#7cc4ff}
 <body><div id="app">
 <div id="top">
   <div class="row"><div class="tabs" id="tabs"><div class="tab on" data-m="explore">Explore</div><div class="tab" data-m="find">Find it</div><div class="tab" data-m="type">Type</div><div class="tab" data-m="reveal">Reveal</div></div></div>
-  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><div class="pill" id="bDetail">Key</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
+  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><div class="pill" id="bDetail">Said 15+</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
 </div>
 <div id="sres"></div>
 <div id="mapwrap">
@@ -93,7 +93,7 @@ const el=(t,a={},p=null)=>{const e=document.createElementNS(NS,t);for(const k in
 const F=M.features,byId={};F.forEach(f=>byId[f.id]=f);
 const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#4db3ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3',confluence:'#7ee0ff'};
 const LAYERS=[['state','States','region'],['river','Rivers','river'],['confluence','Confluences (where rivers meet)','confluence'],['source','River sources','source'],['canal','Canals','canal'],['range','Mountain ranges','range'],['hills','Hills','hills'],['peak','Peaks','peak'],['pass','Passes','pass'],['plateau','Plateaus, plains, valleys','plateau'],['glacier','Glaciers','glacier'],['lake','Lakes','lake'],['dam','Dams & barrages','dam'],['town','Towns','town'],['park','National parks','park'],['island','Islands','island']];
-let S={only:null,onlyCats:null,onlyFocus:null,detail:1,hiddenIds:new Set(),undo:[],redo:[],mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
+let S={only:null,onlyCats:null,onlyFocus:null,minM:15,hiddenIds:new Set(),undo:[],redo:[],mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
 LAYERS.forEach(l=>S.names[l[0]]=true);
 const svg=$('#map'),world=$('#world'),defs=$('#defs-paths');
 let gC,gS,gA,gR,gK,gP,gM;
@@ -140,7 +140,7 @@ function draw(f){
     if(f.pts&&f.pts.length>1){el('path',{id:'rv-'+f.id,d:f.d},defs);f.rvl=[];
       for(let i=0;i<8;i++){const tx=el('text',{class:'rvt'},gK);const tp=el('textPath',{href:'#rv-'+f.id,startOffset:'50%'},tx);tp.textContent=f.n;tx.style.display='none';f.rvl.push(tx);f.els.push(tx)}
       const c=[0];for(let i=1;i<f.pts.length;i++)c.push(c[i-1]+Math.hypot(f.pts[i][0]-f.pts[i-1][0],f.pts[i][1]-f.pts[i-1][1]));f.plen=c[c.length-1]||1;f.pf=c.map(v=>v/f.plen)}
-    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');const st=el('text',{class:'t river','text-anchor':'start',x:10,y:4},g);st.textContent=(f.dist&&byId[f.parent]?'Leaves '+byId[f.parent].n:(f.src_far&&f.src_by?'Map line starts here. Real source: '+f.src_by:'Source of '+f.n+(f.src_by?': '+f.src_by:'')));st.style.display='none';f.srcg=g;f.srct=st}
+    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');const st=el('text',{class:'t river','text-anchor':'start',x:10,y:4},g);st.textContent=(f.dist&&byId[f.parent]?'Leaves '+byId[f.parent].n:(f.src_far&&f.src_by?'Map line starts here. Real source: '+f.src_by:'Source of '+f.n+(f.src_by?': '+f.src_by:''))+(f.src_note?' ('+f.src_note+')':''));st.style.display='none';f.srcg=g;f.srct=st}
     if(f.mouth&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.mouth.pt[0],'data-y':f.mouth.pt[1]},gP);el('rect',{x:-5,y:-5,width:10,height:10,fill:'#ffc247',stroke:'#0a121a','stroke-width':1.6,transform:'rotate(45)'},g);const t=el('text',{class:'t river','text-anchor':'start',x:11,y:4},g);t.textContent=f.mouth.kind==='sea'?'End: '+f.mouth.name:f.mouth.kind==='river'?'Joins '+f.mouth.name:'Ends here';g.style.display='none';f.mouthg=g}
     return}
   if(f.cat==='range'||f.cat==='hills'){
@@ -249,7 +249,7 @@ const isLit=f=>isFocus(f)||!!(S.hl&&S.hl.size<400&&S.hl.has(f.id));
 function applyAll(){
   const hl=S.hl;
   F.forEach(f=>{
-    const base=S.layers.has(f.cat)&&!S.hiddenIds.has(f.id),det=(f.tier||1)<=S.detail||isLit(f);
+    const base=S.layers.has(f.cat)&&!S.hiddenIds.has(f.id),det=(f.mentions||0)>=S.minM||f.pin||isLit(f);
     f.visible=S.only?(base&&S.only.has(f.id)):S.onlyCats?(base&&S.onlyCats.has(f.cat)&&det):(base&&det);
     f.nameOn=f.visible&&S.names[f.cat]!==false;
     if(S.quiz&&S.quiz.pool.has(f.id))f.nameOn=f.visible&&S.quiz.shown.has(f.id);
@@ -354,6 +354,8 @@ function detail(f){
   if(stn.length)h+='<div class="sub" style="margin-top:4px">Position and states are taken from map data (India\u2019s official boundary), not from the lecture.</div>';
   if(S.top&&(f.cat==='range'||f.cat==='hills'))h+='<div class="sec">Highest peak taught in it</div><span class="lk" data-go="'+S.top.id+'" style="border-color:var(--acc);font-weight:700">\u25B2 '+S.top.n+' \u2014 '+S.top.elev.toLocaleString()+' m</span>';
   h+='<div class="sec" style="color:#e8b14a">From the lecture \u2014 as taught, not independently checked</div>';
+  if(f.mentions)h+='<div class="sub">He says this name about '+f.mentions+' times across the lessons.</div>';
+  if(f.pin)h+='<div class="sub">Always shown: you named this as one he stresses (MAK, LCI, Umling La, Mig La).</div>';
   if(f.lec_states&&f.lec_states.length)h+='<div class="sub">Lecture places it in: '+f.lec_states.join(', ')+'</div>';
   if(f.cat==='river')h+='<div class="sec">Highlight</div><span class="lk" data-sys="1">Light up the whole river system</span>';
   if(f.src_name)h+='<div class="sec">Origin (lecture)</div><div>'+f.src_name+'</div>';
@@ -380,12 +382,13 @@ function iconSvg(cat){const s=document.createElementNS(NS,'svg');s.setAttribute(
 function openLayers(){
   const P=$('#panel');const counts={};F.forEach(f=>{if(f.geom!=='n')counts[f.cat]=(counts[f.cat]||0)+1});counts.state=M.states.length;counts.source=F.filter(f=>f.src_pt).length;
   let h='<div class="row" style="justify-content:space-between"><div class="big">Layers</div><button class="btn" id="pc">Done</button></div><div style="color:var(--mute);margin:4px 0 8px">Show = draw it on the map. Names = print its labels. Switch Names off to test yourself.</div>';
-  h+='<h4 style="margin-top:4px">How much of the lecture to show</h4>'+DET.map(d=>'<div class="lrow" data-det="'+d[0]+'" style="cursor:pointer"><span class="nm">'+d[1]+' <span class="ct">'+F.filter(f=>f.geom!=='n'&&(f.tier||1)<=d[0]).length+' places</span><br><span class="ct" style="font-weight:400">'+d[2]+'</span></span><label class="cb"><input type="radio" name="det" '+(S.detail===d[0]?'checked':'')+'></label></div>').join('')+'<h4>Layers</h4>';
+  h+='<h4 style="margin-top:4px">How often he said it</h4><div class="lrow" style="display:block"><div class="nm" id="mlab"></div><input type="range" id="mslider" min="1" max="60" value="'+S.minM+'" style="width:100%;margin:8px 0;accent-color:var(--acc)"><div class="ct">He repeats the names that matter. Slide right to keep only the most repeated.</div><div style="margin-top:8px">'+DET.map(d=>'<span class="node '+(S.minM===d[0]?'on':'')+'" data-det="'+d[0]+'">'+d[1]+' <small>'+nAt(d[0])+'</small></span>').join('')+'</div></div><h4>Layers</h4>';
   h+='<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><button class="btn g" id="allshow">Show all</button><button class="btn g" id="noshow">Hide all</button><button class="btn g" id="allnames">All names on</button><button class="btn g" id="nonames">All names off</button><button class="btn g" id="resetvis">Show everything again</button></div>';
   h+='<div class="lrow" style="color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:1px"><span style="width:22px"></span><span class="nm">Layer</span><span class="cb" style="width:54px;justify-content:center">Show</span><span class="cb" style="width:54px;justify-content:center">Names</span></div>';
   LAYERS.forEach(([k,n,ic])=>{h+='<div class="lrow">'+iconSvg(ic)+'<span class="nm">'+n+' <span class="ct">'+(counts[k]||0)+'</span></span><label class="cb" style="width:54px;justify-content:center"><input type="checkbox" data-sh="'+k+'" '+(S.layers.has(k)?'checked':'')+'></label><label class="cb" style="width:54px;justify-content:center"><input type="checkbox" data-nm="'+k+'" '+(S.names[k]!==false?'checked':'')+'></label></div>'});
   h+='<h4>Options</h4><div class="lrow"><span class="nm">Print height next to peak names</span><label class="cb"><input type="checkbox" id="elv" '+(S.showElev?'checked':'')+'></label></div>';
   P.innerHTML=h;P.style.display='block';
+  const ml=()=>{$('#mlab').innerHTML='Showing places he said <b>'+S.minM+'+ times</b> \u00b7 '+nAt(S.minM)+' places'};ml();$('#mslider').oninput=e=>{S.minM=+e.target.value;$('#bDetail').textContent=S.minM>1?'Said '+S.minM+'+':'All';ml();applyAll()};
   P.onclick=e=>{const d=e.target.closest('[data-det]');if(d){setDetail(+d.dataset.det);openLayers()}};
   P.onchange=e=>{const t=e.target;if(t.dataset.sh){t.checked?S.layers.add(t.dataset.sh):S.layers.delete(t.dataset.sh)}if(t.dataset.nm){S.names[t.dataset.nm]=t.checked}if(t.id==='elv')S.showElev=t.checked;applyAll()};
   $('#pc').onclick=()=>P.style.display='none';
@@ -393,9 +396,10 @@ function openLayers(){
   $('#resetvis').onclick=()=>{resetView();openLayers()};$('#allnames').onclick=()=>{LAYERS.forEach(l=>S.names[l[0]]=true);applyAll();openLayers()};$('#nonames').onclick=()=>{LAYERS.forEach(l=>S.names[l[0]]=false);applyAll();openLayers()};
 }
 $('#bLayers').onclick=openLayers;
-const DET=[[1,'Key','what he stressed: main rivers and major drilled items'],[2,'Taught','everything he drilled, including small tributaries'],[3,'All mentioned','everything he named, even in passing']];
-function setDetail(n){S.detail=n;$('#bDetail').textContent=DET.find(d=>d[0]===n)[1];applyAll()}
-$('#bDetail').onclick=()=>setDetail(S.detail%3+1);
+const DET=[[30,'Most repeated'],[15,'Repeated'],[1,'Everything mentioned']];
+const nAt=n=>F.filter(f=>f.geom!=='n'&&f.cat!=='confluence'&&(f.mentions||0)>=n).length;
+function setDetail(n){S.minM=n;$('#bDetail').textContent=n>1?'Said '+n+'+':'All';applyAll()}
+$('#bDetail').onclick=()=>{const i=DET.findIndex(d=>d[0]===S.minM);setDetail(DET[(i+1)%DET.length][0])};
 function openAreas(){
   const P=$('#panel');let h='<div class="row" style="justify-content:space-between"><div class="big">Study area</div><button class="btn" id="pc">Done</button></div><div style="color:var(--mute);margin:4px 0 8px">Tap an area to zoom to it and light up everything in it. The rest of the map stays visible but dimmed.</div>';
   h+='<span class="node '+(!S.area?'on':'')+'" data-area="">Whole map</span>';
