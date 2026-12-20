@@ -683,6 +683,42 @@ window.__initBooks = function (api) {
 };
 </script>
 <style>
+#mapview{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0e1620;display:none;touch-action:pan-x pan-y}
+#mapview iframe{width:100%;height:100%;border:0;display:block}
+#mapview .mp-msg{color:#cfe3f3;text-align:center;padding:30vh 24px;font-size:15px}
+</style>
+<script>
+// "Map" tab: the engine (public file map.html) runs in a frame; its data comes from the private data repo with the same token as everything else.
+window.__initMap = function (api) {
+  const root = document.querySelector('.viz-root'), tabs = document.getElementById('tabs');
+  if (!root || !tabs || document.getElementById('mapview')) return;
+  const btn = document.createElement('button'); btn.textContent = 'Map'; tabs.appendChild(btn);
+  const view = document.createElement('div'); view.id = 'mapview'; document.body.appendChild(view);
+  let frame = null, data = null, wired = false;
+  const place = () => { view.style.top = Math.round(tabs.getBoundingClientRect().bottom) + 'px'; };
+  function show(on) { view.style.display = on ? 'block' : 'none'; btn.classList.toggle('on', on); if (on) { place(); tabs.querySelectorAll('button').forEach(b => { if (b !== btn) b.classList.remove('on'); }); } }
+  window.addEventListener('resize', () => { if (view.style.display === 'block') place(); });
+  async function getData() {
+    if (data) return data;
+    try { const t = await api.text('map/map.json'); data = JSON.parse(t); try { localStorage.setItem('upscMapData', t); } catch (e) {} }
+    catch (e) { try { data = JSON.parse(localStorage.getItem('upscMapData')); } catch (x) {} if (!data) throw e; }
+    return data;
+  }
+  async function open() {
+    show(true);
+    if (frame) return;
+    view.innerHTML = '<div class="mp-msg">Opening the map…</div>';
+    try { await getData(); } catch (e) { view.innerHTML = '<div class="mp-msg">Could not load the map data (' + String(e.message || e).replace(/[<>&]/g, '') + '). Check the connection and try again.</div>'; return; }
+    if (!wired) { wired = true; window.addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data && e.data.mapready) frame.contentWindow.postMessage({ mapdata: data }, location.origin); }); }
+    view.innerHTML = ''; frame = document.createElement('iframe'); frame.src = 'map.html?embed=1'; frame.title = 'India map'; view.appendChild(frame);
+  }
+  tabs.addEventListener('click', e => {
+    if (e.target === btn) { e.stopPropagation(); open(); }
+    else if (view.style.display === 'block') show(false);
+  }, true);
+};
+</script>
+<style>
 .viz-root[hidden]{display:none!important}
 #gh-setup{max-width:420px;margin:8vh auto;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#222}
 #gh-setup h1{font-size:20px;margin:0 0 6px}#gh-setup p{color:#555;margin:6px 0 14px;font-size:13.5px}
@@ -775,6 +811,7 @@ window.__initBooks = function (api) {
     el('gh-load').hidden = true; el('gh-setup').hidden = true; if (root) root.hidden = false;
     const s = document.createElement('script'); s.textContent = el('appcode').textContent; document.body.appendChild(s);
     if (window.__initBooks) window.__initBooks({ text: p => ghFetch(c, p), resp: p => ghResp(c, p), meta: p => ghMeta(c, p), put: (p, t, sha) => ghPut(c, p, t, sha) });
+    if (window.__initMap) window.__initMap({ text: p => ghFetch(c, p) });
     const bar = document.createElement('div'); bar.id = 'gh-bar';
     bar.innerHTML = 'Data built ' + man.built + (offline ? ' · offline copy' : '') + ' · <a id="gh-refresh">Re-download</a><a id="gh-tok">Change token</a><a id="gh-out">Disconnect this phone</a>';
     document.body.appendChild(bar);

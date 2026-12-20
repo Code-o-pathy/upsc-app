@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>India Map Atlas</title>
+<style>
+:root{--bg:#0e1620;--sea:#102030;--ink:#e9eff5;--mute:#8ea3b6;--acc:#ffc247;--ok:#4cc38a;--bad:#ef6a6a;--line:#2a3f52;--panel:#15212c;--chip:#1c2b39}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:pan-x pan-y;margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);z-index:6;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:6px;align-items:center}
+.tabs{display:flex;gap:4px;flex:1}
+.tab{flex:1;text-align:center;padding:6px 2px;border-radius:9px;background:var(--chip);border:1px solid var(--line);font-weight:600;font-size:13px;cursor:pointer}
+.tab.on{background:#274a68;border-color:#58b0ff}
+.btn{border:0;border-radius:9px;padding:8px 13px;font-weight:700;background:var(--acc);color:#1a1405;cursor:pointer;font-size:13px}
+.btn.g{background:#2a4961;color:var(--ink)}
+.pill{display:flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.pill.on{border-color:var(--acc);color:var(--acc)}
+#search{flex:1;min-width:0;background:var(--chip);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:7px 10px;font-size:14px}
+#sres{position:absolute;left:8px;right:8px;top:92px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:8;max-height:50%;overflow:auto;display:none}
+#sres div{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+#sres small{color:var(--mute)}
+#mapwrap{position:relative;flex:1;min-height:0;background:var(--sea);touch-action:none}
+svg#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+text{font-family:inherit}
+.t{font-size:11.5px;fill:#eef4fa;paint-order:stroke;stroke:#08111a;stroke-width:3.2px;stroke-linejoin:round;pointer-events:none}
+.t.alt{font-size:9.5px;fill:#b9cad9;font-style:italic}
+.t.river{fill:#a9d8ff;font-style:italic}.t.pass{fill:#ffe6a3}.t.peak{fill:#fff1c9}.t.zone{fill:#cdb4e6;font-style:italic}.t.state{fill:#d3e0ec;font-weight:700;font-size:12px;opacity:.85}.t.country{fill:#79909f;font-size:13px;letter-spacing:2px;opacity:.7}
+.rl{font-weight:700;fill:#f0d9b8;paint-order:stroke;stroke:#2a1c0c;stroke-width:2px;stroke-linejoin:round;pointer-events:none;text-anchor:middle}
+.rl.hills{fill:#cfe6b6;stroke:#1d2b10}
+.halo{display:none;pointer-events:none}
+.dim{opacity:.38}
+.hit{cursor:pointer}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:56%;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px 14px 16px;overflow:auto;display:none;z-index:7;box-shadow:0 -8px 24px #000a}
+#sheet h3{margin:0 0 2px;font-size:18px}
+#sheet .sub{color:var(--mute);font-size:12.5px;margin-bottom:6px}
+#sheet ul{margin:4px 0 8px 18px;padding:0}#sheet li{margin:2px 0}
+.lk{display:inline-block;margin:2px 3px 2px 0;padding:3px 9px;border-radius:12px;background:#223648;border:1px solid var(--line);font-size:12.5px;cursor:pointer}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--mute);margin:10px 0 3px}
+.x{position:absolute;right:12px;top:8px;font-size:24px;color:var(--mute);cursor:pointer;padding:0 6px}
+.pq{background:#1b2b3a;border-left:3px solid var(--acc);padding:5px 8px;margin:4px 0;border-radius:4px;font-size:12.5px}
+a{color:#7cc4ff}
+#fab{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.fb{width:38px;height:38px;border-radius:50%;background:#15212ce6;border:1px solid var(--line);color:var(--ink);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#qbar{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:9px 12px calc(12px + env(safe-area-inset-bottom));z-index:9;display:none}
+#qbar input{width:100%;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--line);background:#0e1620;color:var(--ink)}
+.big{font-size:18px;font-weight:700}.good{color:var(--ok)}.badc{color:var(--bad)}
+#panel{position:absolute;left:0;right:0;top:0;bottom:0;background:#0e1620f2;z-index:10;display:none;overflow:auto;padding:12px 14px 80px}
+#panel h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mute)}
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid #1d2d3b}
+.lrow svg{width:22px;height:22px;flex:none}
+.lrow .nm{flex:1;font-weight:600}
+.lrow .ct{color:var(--mute);font-size:12px;margin-right:4px;font-weight:400}
+.cb{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}
+.cb input{width:20px;height:20px;accent-color:var(--acc)}
+.node{display:inline-block;margin:3px 4px 3px 0;padding:7px 12px;border-radius:18px;background:var(--chip);border:1px solid var(--line);cursor:pointer;font-size:13px}
+.node small{color:var(--mute)}
+.node.on{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:700}
+.node.k{background:transparent;color:var(--mute);width:100%;display:block;border-radius:8px;margin-top:12px;font-size:11px;letter-spacing:1px;text-transform:uppercase;border:0;padding:2px;cursor:default}
+#hint{position:absolute;left:8px;bottom:8px;z-index:3;font-size:11.5px;color:var(--acc);pointer-events:none;max-width:70%;text-shadow:0 0 4px #000}
+.mk text{font-size:11px;font-weight:800;fill:#1a1405;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+</style></head>
+<body><div id="app">
+<div id="top">
+  <div class="row"><div class="tabs" id="tabs"><div class="tab on" data-m="explore">Explore</div><div class="tab" data-m="find">Find it</div><div class="tab" data-m="type">Type</div><div class="tab" data-m="reveal">Reveal</div></div></div>
+  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
+</div>
+<div id="sres"></div>
+<div id="mapwrap">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg"><defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#b99bd6" stroke-width="1.6" opacity=".5"/></pattern>
+    <g id="defs-paths"></g></defs><g id="world"></g></svg>
+  <div id="fab"><div class="fb" id="zin">+</div><div class="fb" id="zout">&minus;</div><div class="fb" id="zhome" title="Fit India">&#8962;</div></div>
+  <div id="hint"></div>
+  <div id="sheet"><div class="x" id="sx">&times;</div><div id="sbody"></div></div>
+  <div id="qbar"></div>
+  <div id="panel"></div>
+</div>
+</div>
+<script>
+window.__EMBED_MAP=true;
+function __mapBoot(M){
+const W=M.w,H=M.h,$=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p=null)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const F=M.features,byId={};F.forEach(f=>byId[f.id]=f);
+const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#58b4ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3'};
+const LAYERS=[['state','States','region'],['river','Rivers','river'],['source','River sources','source'],['canal','Canals','canal'],['range','Mountain ranges','range'],['hills','Hills','hills'],['peak','Peaks','peak'],['pass','Passes','pass'],['plateau','Plateaus, plains, valleys','plateau'],['glacier','Glaciers','glacier'],['lake','Lakes','lake'],['dam','Dams & barrages','dam'],['town','Towns','town'],['park','National parks','park'],['island','Islands','island']];
+let S={mode:'explore',layers:new Set(['state','river','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
+LAYERS.forEach(l=>S.names[l[0]]=true);
+const svg=$('#map'),world=$('#world'),defs=$('#defs-paths');
+let gC,gS,gA,gR,gK,gP,gM;
+const ICON={
+ peak:'M-7,6 L0,-8 L7,6 Z M-2.4,-1.4 L0,-8 L2.4,-1.4 L0.5,-0.2 L-0.9,-1.4Z',
+ range:'M-10,6 L-5,-4 L-1,2 L3,-7 L10,6 Z',
+ hills:'M-10,6 Q-5.5,-5 -1,6 Z M-3,6 Q2,-7 7.5,6 Z',
+ plateau:'M-9,6 L-6,-4 L6,-4 L9,6 Z',glacier:'M0,-8 L5.5,0 L0,8 L-5.5,0 Z',lake:'M0,-7 C6.5,0 6.5,6.5 0,6.5 C-6.5,6.5 -6.5,0 0,-7 Z',
+ dam:'M-8,-5 H8 V6 H-8 Z',town:'M-4.5,-4.5 H4.5 V4.5 H-4.5 Z',park:'M0,-8 L6,2 H2.5 L6,7 H-6 L-2.5,2 H-6 Z',island:'M-6.5,5 Q0,-8 6.5,5 Z',source:'M0,-5 a5,5 0 1,0 .01,0 Z',canal:'M-7,0 H7'};
+function icon(g,cat){
+  if(cat==='pass'){const d='M-7,-8 Q-2,0 -7,8 M7,-8 Q2,0 7,8';el('path',{d,fill:'none',stroke:'#0a121a','stroke-width':4.6,'stroke-linecap':'round'},g);el('path',{d,fill:'none',stroke:COL.pass,'stroke-width':2.4,'stroke-linecap':'round'},g);return}
+  const fill=cat==='source'?'#0e1620':COL[cat]||'#fff';
+  el('path',{d:ICON[cat]||ICON.town,fill:cat==='canal'?'none':fill,stroke:cat==='source'?COL.source:'#0a121a','stroke-width':cat==='source'?2:1.3,'stroke-linejoin':'round'},g);
+}
+function build(){
+  world.innerHTML='';defs.innerHTML='';
+  gC=el('g',{},world);gS=el('g',{},world);gA=el('g',{},world);gR=el('g',{},world);gK=el('g',{},world);gP=el('g',{},world);gM=el('g',{class:'mk'},world);
+  M.countries.forEach(c=>{el('path',{d:c.d,fill:'#172736',stroke:'#2f4658','stroke-width':.8,'vector-effect':'non-scaling-stroke'},gC)});
+  M.countries.forEach(c=>{if(c.lx!=null){const g=el('g',{class:'pt fixed','data-x':c.lx,'data-y':c.ly},gP);const t=el('text',{class:'t country','text-anchor':'middle'},g);t.textContent=c.n.toUpperCase()}});
+  M.states.forEach(s=>{
+    s._p=el('path',{d:s.d,fill:'#1f3347',stroke:'#587891','stroke-width':1,'vector-effect':'non-scaling-stroke','fill-rule':'evenodd','data-id':s.id,class:'hit st'},gS);
+    const g=el('g',{class:'pt fixed','data-x':s.lx,'data-y':s.ly},gP);const t=el('text',{class:'t state','text-anchor':'middle'},g);t.textContent=s.n.replace('Andaman and Nicobar Islands','A & N Is.').replace('Dadra and Nagar Haveli and Daman and Diu','DNH & DD').replace('Jammu and Kashmir','J&K');s._lab=g;s._t=t});
+  F.forEach(f=>{f.els=[];f.halos=[];f.pg=null;f.lab=null;draw(f)});
+  applyAll();
+}
+function pointGroup(f,x,y,opts={}){
+  const g=el('g',{class:'pt hit','data-id':f.id,'data-x':x,'data-y':y},gP);
+  el('circle',{r:17,fill:'transparent'},g);
+  el('circle',{r:13,fill:'#ffc247',opacity:.4,class:'halo'},g);
+  if(!opts.noIcon)icon(g,f.cat);
+  f.pg=g;f.els.push(g);f.ix=x;f.iy=y;f.noIcon=!!opts.noIcon;
+  const t=el('text',{class:'t '+(opts.cls||f.cat),'text-anchor':'start',x:0,y:0},g);f.lab=t;setLabel(f);
+}
+function setLabel(f){const t=f.lab;if(!t)return;t.innerHTML='';const n=document.createElementNS(NS,'tspan');n.textContent=f.n+(f.cat==='peak'&&f.elev&&S.showElev?'  '+f.elev.toLocaleString()+' m':'');t.appendChild(n);
+  if(f.aka&&f.aka.length&&f.showAlt){const a=document.createElementNS(NS,'tspan');a.setAttribute('class','alt');a.setAttribute('dx','5');a.textContent='('+f.aka[0]+')';t.appendChild(a)}}
+function draw(f){
+  if(f.geom==='n')return;
+  if(f.cat==='river'||f.cat==='canal'){
+    const w=f.cat==='canal'?1.8:(f.order>=3?3.2:f.order===2?2.2:1.5);
+    const hl=el('path',{d:f.d,fill:'none',stroke:'#ffc247','stroke-width':w+7,opacity:.5,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke',class:'halo'},gR);f.halos.push(hl);f.els.push(hl);
+    const p=el('path',{d:f.d,fill:'none',stroke:COL[f.cat],'stroke-width':w,'stroke-dasharray':f.cat==='canal'?'6 4':'','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},gR);f.els.push(p);
+    const h=el('path',{d:f.d,fill:'none',stroke:'transparent','stroke-width':16,'vector-effect':'non-scaling-stroke',class:'hit','data-id':f.id},gR);f.els.push(h);
+    if(f.lx!=null){const g=el('g',{class:'pt hit','data-id':f.id,'data-x':f.lx,'data-y':f.ly},gP);const t=el('text',{class:'t river','text-anchor':'middle'},g);f.lab=t;f.pg=g;f.noIcon=true;f.els.push(g);setLabel(f)}
+    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');f.srcg=g}
+    return}
+  if(f.cat==='range'||f.cat==='hills'){
+    const col=f.cat==='range'?'#c79b6a':'#9fc67f';
+    if(f.geom==='a'){const p=el('path',{d:f.d,fill:col,opacity:f.cat==='range'?.16:.14,stroke:col,'stroke-width':1,'vector-effect':'non-scaling-stroke','fill-rule':'evenodd'},gA);f.els.push(p);
+      const hl=el('path',{d:f.d,fill:'#ffc247',opacity:.38,class:'halo','fill-rule':'evenodd'},gA);f.halos.push(hl);f.els.push(hl);
+      const h=el('path',{d:f.d,fill:'transparent',class:'hit','data-id':f.id,'fill-rule':'evenodd'},gA);f.els.push(h)}
+    else if(f.geom==='l'){const p=el('path',{d:f.d,fill:'none',stroke:col,'stroke-width':f.w||24,'stroke-linecap':'round','stroke-linejoin':'round',opacity:f.cat==='range'?.2:.16},gA);f.els.push(p);
+      const hl=el('path',{d:f.d,fill:'none',stroke:'#ffc247','stroke-width':(f.w||24)+10,'stroke-linecap':'round',opacity:.38,class:'halo'},gA);f.halos.push(hl);f.els.push(hl);
+      const h=el('path',{d:f.d,fill:'none',stroke:'transparent','stroke-width':Math.max(20,f.w||24),'stroke-linecap':'round',class:'hit','data-id':f.id},gA);f.els.push(h)}
+    if(f.crest){
+      const id='cr-'+f.id;el('path',{id,d:f.crest.d},defs);
+      const c=el('path',{d:f.crest.d,fill:'none',stroke:f.cat==='range'?'#e7c9a0':'#c7e3ae','stroke-width':f.cat==='range'?1.8:1.2,'stroke-dasharray':f.cat==='range'?'':'2 3','vector-effect':'non-scaling-stroke',opacity:.85,'pointer-events':'none'},gK);f.els.push(c);
+      const fs=Math.max(4.5,Math.min(f.crest.len/Math.max(6,f.n.length)/0.7,8.5));
+      const tx=el('text',{class:'rl '+f.cat,'font-size':fs,'letter-spacing':fs*.14,dy:-fs*.45},gK);const tp=el('textPath',{href:'#'+id,startOffset:'50%'},tx);tp.textContent=f.n.toUpperCase();f.rtext=tx;f.els.push(tx);
+      f.glyphs=[];(f.crest.samples||[]).forEach(s=>{const g=el('g',{class:'pt','data-x':s[0],'data-y':s[1]},gP);el('path',{d:'M-5,3.5 L0,-4.5 L5,3.5 Z',fill:f.cat==='range'?'#d9b184':'#a8cf86',stroke:'#0a121a','stroke-width':1},g);f.glyphs.push(g);f.els.push(g)});
+    } else if(f.ix!=null){pointGroup(f,f.ix,f.iy)}
+    return}
+  if(f.cat==='plateau'){
+    if(f.geom==='a'){const p=el('path',{d:f.d,fill:f.t==='plateau'?'url(#hatch)':'#b99bd6',opacity:f.t==='plateau'?.9:.16,stroke:'#b99bd655','stroke-width':1,'vector-effect':'non-scaling-stroke','fill-rule':'evenodd'},gA);f.els.push(p);
+      const hl=el('path',{d:f.d,fill:'#ffc247',opacity:.38,class:'halo','fill-rule':'evenodd'},gA);f.halos.push(hl);f.els.push(hl);
+      const h=el('path',{d:f.d,fill:'transparent',class:'hit','data-id':f.id,'fill-rule':'evenodd'},gA);f.els.push(h);pointGroup(f,f.ix,f.iy,{noIcon:true,cls:'zone'})}
+    else if(f.geom==='p'){pointGroup(f,f.x,f.y,{noIcon:true,cls:'zone'})}
+    return}
+  if(f.geom==='p')pointGroup(f,f.x,f.y);
+}
+let vb={x:0,y:0,k:1};
+let fitK=1;
+function fit(){const r=$('#mapwrap').getBoundingClientRect();const k=Math.min(r.width/W,r.height/H);fitK=k;vb={k,x:(r.width-W*k)/2,y:(r.height-H*k)/2};apply()}
+function apply(){
+  world.setAttribute('transform',`translate(${vb.x} ${vb.y}) scale(${vb.k})`);
+  const inv=1/vb.k;
+  document.querySelectorAll('.pt').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${inv})`));
+  document.querySelectorAll('.mk .ic').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${inv})`));
+  F.forEach(f=>{if(f.rtext)f.rtext.style.opacity=Math.max(.1,Math.min(.8,1.0-vb.k*.04))});
+  clearTimeout(apply.t);apply.t=setTimeout(declutter,40);
+}
+function declutter(){
+  const k=vb.k,boxes=[];const R=(x,y,w,h)=>[x,y,x+w,y+h];
+  const hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+  const rel=vb.k/fitK;
+  const minRel=f=>{switch(f.cat){case 'peak':return f.elev>=8000?0.9:f.elev>=7600?1.7:3.2;case 'pass':return 2.6;case 'hills':return 2.4;case 'range':return 1.3;case 'plateau':return 0.7;case 'river':return f.order>=3?0:f.order===2?1.8:3.2;case 'town':return 3.2;default:return 2.4}};
+  const lit=f=>S.sel===f.id||(S.hl&&S.hl.has(f.id)&&S.hl.size<400)||(S.quiz&&S.quiz.pool.has(f.id));
+  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg)f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||S.sel===f.id?'':'none'});
+  const items=F.filter(f=>f.pg&&f.lod);
+  M.states.forEach(s=>{if(s._lab.style.display!=='none')items.push({id:s.id,pg:s._lab,lab:s._t,state:true,noIcon:true,nameOn:true,rank:4,cat:'state'})});
+  const pri=f=>(S.sel===f.id?1e9:S.hl&&S.hl.has(f.id)?1e7:0)+(f.rank||0)+(f.cat==='peak'?(f.elev||0)/50:0);
+  items.sort((a,b)=>pri(b)-pri(a));
+  items.forEach(f=>{if(f.noIcon)return;const x=+f.pg.dataset.x*k+vb.x,y=+f.pg.dataset.y*k+vb.y;boxes.push(R(x-9,y-9,18,18))});
+  items.forEach(f=>{
+    if(!f.lab)return;f.lab.style.display='none';
+    if(!f.nameOn)return;
+    const x=+f.pg.dataset.x*k+vb.x,y=+f.pg.dataset.y*k+vb.y;
+    const txt=f.lab.textContent||'';const w=Math.max(20,txt.length*6.2),h=13;
+    const opts=f.noIcon?[[-w/2,-h/2,'m',0,4]]:[[11,-h/2,'s',11,4],[-11-w,-h/2,'e',-11,4],[-w/2,-24,'m',0,-12],[-w/2,11,'m',0,22]];
+    const prio=pri(f)>=1e7;
+    for(const [dx,dy,a,tx,ty] of opts){const b=R(x+dx,y+dy,w,h);
+      if(prio||!hit(b)){boxes.push(b);f.lab.style.display='';f.lab.setAttribute('text-anchor',a==='m'?'middle':a==='s'?'start':'end');f.lab.setAttribute('x',tx);f.lab.setAttribute('y',ty);break}}
+  });
+  F.forEach(f=>{if(!f.glyphs)return;const step=Math.max(1,Math.round(34/((f.crest.gap||14)*k)));f.glyphs.forEach((g,i)=>g.style.display=(f.visible&&i%step===0)?'':'none')});
+}
+const ptr=new Map();let drag=null,pinch=null,moved=false;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;if(ptr.size===1)drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:vb.k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:vb.x,vy:vb.y}}});
+svg.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===2&&pinch){userMoved();const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch.cx,pinch.cy,Math.min(60,Math.max(.4,pinch.k*d/pinch.d)),{k:pinch.k,vx:pinch.vx,vy:pinch.vy});moved=true;return}
+  if(ptr.size===1&&drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved){userMoved();vb.x=drag.vx+dx;vb.y=drag.vy+dy;apply()}}});
+function endp(e){ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size===0){const was=moved;drag=null;if(!was)onTap(e)}else if(ptr.size===1){const [p]=[...ptr.values()];drag={x:p.x,y:p.y,vx:vb.x,vy:vb.y}}}
+svg.addEventListener('pointerup',endp);svg.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);drag=null;pinch=null});
+function zoomAt(cx,cy,nk,from){const r=svg.getBoundingClientRect();const px=cx-r.left,py=cy-r.top;const f0=from||{k:vb.k,vx:vb.x,vy:vb.y};const wx=(px-f0.vx)/f0.k,wy=(py-f0.vy)/f0.k;vb.k=nk;vb.x=px-wx*nk;vb.y=py-wy*nk;apply()}
+svg.addEventListener('wheel',e=>{e.preventDefault();userMoved();zoomAt(e.clientX,e.clientY,Math.min(60,Math.max(.4,vb.k*(e.deltaY<0?1.2:1/1.2))))},{passive:false});
+function userMoved(){if(!S.sel&&!S.focusState&&!S.area&&!S.hl&&!S.quiz)S.prevView=null}
+function rememberView(){if(!S.prevView)S.prevView={...vb}}
+function restoreView(ms=450){const t=S.prevView;S.prevView=null;if(!t)return false;const s0={...vb},t0=performance.now();(function step(n){const u=Math.min(1,(n-t0)/ms),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;vb.k=s0.k+(t.k-s0.k)*e;vb.x=s0.x+(t.x-s0.x)*e;vb.y=s0.y+(t.y-s0.y)*e;apply();if(u<1)requestAnimationFrame(step)})(t0);return true}
+function flyTo(bb,pad=.15,ms=450){rememberView();const r=$('#mapwrap').getBoundingClientRect();const avail=r.height*(S.sheetOpen?.5:1);const w=Math.max(bb[2]-bb[0],30),h=Math.max(bb[3]-bb[1],30);const k=Math.min(r.width/(w*(1+pad*2)),avail/(h*(1+pad*2)),60);
+  const t={k,x:r.width/2-(bb[0]+(bb[2]-bb[0])/2)*k,y:avail/2-(bb[1]+(bb[3]-bb[1])/2)*k};const s={...vb},t0=performance.now();
+  (function step(n){const u=Math.min(1,(n-t0)/ms),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;vb.k=s.k+(t.k-s.k)*e;vb.x=s.x+(t.x-s.x)*e;vb.y=s.y+(t.y-s.y)*e;apply();if(u<1)requestAnimationFrame(step)})(t0)}
+const cen=()=>{const r=svg.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+$('#zin').onclick=()=>{userMoved();const [x,y]=cen();zoomAt(x,y,Math.min(60,vb.k*1.6))};$('#zout').onclick=()=>{userMoved();const [x,y]=cen();zoomAt(x,y,Math.max(.4,vb.k/1.6))};
+$('#zhome').onclick=()=>{S.focusState=null;S.hl=null;S.sel=null;S.area=null;S.prevView=null;closeSheet();applyAll();fit()};
+function applyAll(){
+  const hl=S.hl;
+  F.forEach(f=>{
+    f.visible=S.layers.has(f.cat);
+    f.nameOn=f.visible&&S.names[f.cat]!==false;
+    if(S.quiz&&S.quiz.pool.has(f.id))f.nameOn=f.visible&&S.quiz.shown.has(f.id);
+    const member=!hl||hl.has(f.id)||S.sel===f.id;
+    f.els.forEach(e=>{e.style.display=f.visible?'':'none';e.classList.toggle('dim',!member)});
+    const on=S.sel===f.id,hm=!!(hl&&hl.has(f.id))&&!on&&hl.size>1;
+    f.halos.forEach(h=>h.style.display=(on||hm)?'block':'none');
+    if(f.pg){const h=f.pg.querySelector('.halo');if(h)h.style.display=(on||hm)?'block':'none'}
+    if(f.srcg)f.srcg.style.display=(S.layers.has('source')||on)&&f.visible?'':'none';
+    if(f.lab){f.showAlt=on;setLabel(f)}
+  });
+  M.states.forEach(s=>{const show=S.layers.has('state'),foc=S.focusState===s.id;
+    s._p.style.opacity=S.focusState&&!foc?.75:1;s._p.setAttribute('fill',foc?'#2f4f6e':'#1f3347');s._p.setAttribute('stroke',foc?'#ffc247':'#587891');s._p.setAttribute('stroke-width',foc?2.6:show?1:.3);
+    s._lab.style.display=show&&S.names.state!==false?'':'none'});
+  apply();renderBars();
+}
+const byState=id=>M.states.find(s=>s.id===id);
+function renderBars(){
+  document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('on',t.dataset.m===S.mode));
+  const h=[];if(S.area)h.push(S.area.name);if(S.focusState)h.push(byState(S.focusState).n+' (tap again to zoom out)');$('#hint').textContent=h.join(' \u00b7 ')}
+function onTap(e){
+  const t=document.elementFromPoint(e.clientX,e.clientY);const hit=t&&t.closest('[data-id]');
+  const r=svg.getBoundingClientRect();const wx=(e.clientX-r.left-vb.x)/vb.k,wy=(e.clientY-r.top-vb.y)/vb.k;
+  const id=hit&&hit.dataset.id;
+  if(S.mode==='find'&&S.quiz)return findTap(wx,wy,id);
+  if(S.mode==='type'&&S.quiz){if(id&&S.quiz.pool.has(id))askType(id);return}
+  if(S.mode==='reveal'&&S.quiz)return;
+  if(!id){const had=S.sel||S.hl;closeSheet();S.sel=null;if(!S.focusState&&!S.area){S.hl=null;applyAll();if(had)restoreView()}else applyAll();return}
+  const st=byState(id);
+  if(st){if(S.focusState===st.id)return unfocus();return focusState(st.id)}
+  const f=byId[id];if(f)select(f);
+}
+function focusState(id){S.focusState=id;S.sel=null;S.area=null;const s=byState(id);
+  const inS=F.filter(f=>(f.sts||[]).includes(id));
+  const peaks=inS.filter(f=>f.cat==='peak'&&f.elev).sort((a,b)=>b.elev-a.elev);S.top=peaks[0]||null;
+  S.hl=new Set(inS.map(f=>f.id));closeSheet();applyAll();flyTo(s.bb,.08);stateCard(s,inS,peaks)}
+function unfocus(){S.focusState=null;S.hl=null;S.top=null;closeSheet();applyAll();if(!restoreView())fit()}
+function stateCard(s,inS,peaks){
+  const by=k=>inS.filter(f=>f.cat===k);const chips=(a,max=60)=>a.slice(0,max).map(f=>'<span class="lk" data-go="'+f.id+'">'+f.n+(f.cat==='peak'&&f.elev?' \u00b7 '+f.elev.toLocaleString()+' m':'')+'</span>').join('')||'<span class="sub">none taught here</span>';
+  const tp=peaks[0];
+  $('#sbody').innerHTML='<h3>'+s.n+'</h3><div class="sub">Everything stays on the map; this state is zoomed and its features are lit. Tap the state again or the home button to zoom out. Use Find it / Type / Reveal to be tested on this state only.</div>'+
+   (tp?'<div class="sec">Highest peak taught</div><span class="lk" data-go="'+tp.id+'" style="border-color:var(--acc);font-weight:700">\u25B2 '+tp.n+' \u2014 '+tp.elev.toLocaleString()+' m</span>':'<div class="sec">Highest peak</div><div class="sub">No peak with a known height taught in this state.</div>')+
+   '<div class="sec">Ranges & hills</div>'+chips(by('range').concat(by('hills')))+'<div class="sec">Rivers</div>'+chips(by('river'))+'<div class="sec">Passes</div>'+chips(by('pass'))+'<div class="sec">Peaks</div>'+chips(peaks)+'<div class="sec">Also here</div>'+chips(inS.filter(f=>!['range','hills','river','pass','peak'].includes(f.cat)));
+  openSheet()}
+function select(f,fly=true){
+  S.sel=f.id;S.top=null;const hl=new Set([f.id]);(f.links||[]).forEach(l=>byId[l.to]&&hl.add(l.to));
+  if(f.cat==='river'||f.cat==='canal'){const sy=systemOf(f);sy.set.forEach(i=>hl.add(i))}
+  if(f.cat==='range'||f.cat==='hills'){const kids=F.filter(g=>g.parent===f.id);kids.forEach(k=>hl.add(k.id));const top=kids.filter(k=>k.cat==='peak'&&k.elev).sort((a,b)=>b.elev-a.elev)[0];S.top=top||null;if(top)hl.add(top.id)}
+  S.hl=hl;S.layers.add(f.cat);if(f.cat==='river')S.layers.add('source');
+  detail(f);openSheet();applyAll();if(fly){const b=bbOf(f,hl);if(b)flyTo(b,.22)}}
+function bbOf(f,set){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=g=>{const b=g.bb||(g.x!=null?[g.x-6,g.y-6,g.x+6,g.y+6]:null);if(!b)return;x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])};
+  if(f.cat==='river'||f.cat==='canal'){[...set].forEach(i=>{const g=byId[i];g&&['river','canal','glacier','dam','lake'].includes(g.cat)&&add(g)});add(f)}
+  else if(f.cat==='range'||f.cat==='hills'){add(f);[...set].forEach(i=>{const g=byId[i];g&&g.parent===f.id&&add(g)})}
+  else{add(f);(f.links||[]).slice(0,5).forEach(l=>byId[l.to]&&add(byId[l.to]))}
+  return x0>1e8?null:[x0,y0,x1,y1]}
+function systemOf(f){let r=f;const seen=new Set();while(r.parent&&byId[r.parent]&&byId[r.parent].cat==='river'&&!seen.has(r.id)){seen.add(r.id);r=byId[r.parent]}
+  const set=new Set();(function add(x){if(set.has(x.id))return;set.add(x.id);F.forEach(g=>{if(g.parent===x.id&&['river','canal','dam','glacier','lake'].includes(g.cat))add(g)})})(r);
+  [...set].forEach(i=>(byId[i].links||[]).forEach(l=>{const g=byId[l.to];if(g&&['glacier','dam','lake','canal'].includes(g.cat))set.add(g.id)}));
+  return {set,name:r.n,root:r}}
+function detail(f){
+  const L=LAYERS.find(l=>l[0]===f.cat);const man=f.man?' \u00b7 man-made':'';
+  const stn=(f.sts||[]).map(i=>(byState(i)||{n:i}).n);
+  let h='<h3>'+f.n+'</h3><div class="sub">'+(f.aka&&f.aka.length?'<b>Also called:</b> '+f.aka.slice(0,5).join(', ')+'<br>':'')+(L?L[1].replace(/s$/,''):f.cat)+man+(stn.length?' \u00b7 '+stn.join(', '):' \u00b7 <i>not placed on the map</i>')+(f.elev?' \u00b7 <b>'+f.elev.toLocaleString()+' m</b>':'')+(f.approx?' \u00b7 <i>shape approximate</i>':'')+'</div>';
+  h+='<div class="sec" style="color:#6fd3a0">Verified (Wikipedia, OpenStreetMap)</div>';
+  if(f.wp)h+='<div>'+f.wp.x+' <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(f.wp.t.replace(/ /g,'_'))+'">Wikipedia: '+f.wp.t+'</a></div>';
+  else h+='<div class="sub">No verified source found for this one yet.</div>';
+  if(stn.length)h+='<div class="sub" style="margin-top:4px">Position and states are taken from map data (India\u2019s official boundary), not from the lecture.</div>';
+  if(S.top&&(f.cat==='range'||f.cat==='hills'))h+='<div class="sec">Highest peak taught in it</div><span class="lk" data-go="'+S.top.id+'" style="border-color:var(--acc);font-weight:700">\u25B2 '+S.top.n+' \u2014 '+S.top.elev.toLocaleString()+' m</span>';
+  h+='<div class="sec" style="color:#e8b14a">From the lecture \u2014 as taught, not independently checked</div>';
+  if(f.lec_states&&f.lec_states.length)h+='<div class="sub">Lecture places it in: '+f.lec_states.join(', ')+'</div>';
+  if(f.src_name)h+='<div class="sec">Origin (lecture)</div><div>'+f.src_name+'</div>';
+  if(f.where)h+='<div class="sec">Where</div><div>'+f.where+'</div>';
+  if(f.facts&&f.facts.length)h+='<div class="sec">Facts</div><ul>'+f.facts.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  const par=f.parent&&byId[f.parent];if(par)h+='<div class="sec">Part of</div><span class="lk" data-go="'+par.id+'">'+par.n+'</span>';
+  const kids=F.filter(g=>g.parent===f.id);if(kids.length)h+='<div class="sec">'+(f.cat==='river'?'Tributaries & distributaries':'Contains')+' ('+kids.length+')</div>'+kids.slice(0,70).map(k=>'<span class="lk" data-go="'+k.id+'">'+k.n+(k.dist?' (distributary)':'')+(k.cat==='peak'&&k.elev?' \u00b7 '+k.elev.toLocaleString()+' m':'')+'</span>').join('');
+  if(f.links&&f.links.length)h+='<div class="sec">Linked (as taught)</div><ul>'+f.links.filter(l=>byId[l.to]).slice(0,30).map(l=>'<li><span class="lk" data-go="'+l.to+'">'+byId[l.to].n+'</span> '+(l.how||'')+'</li>').join('')+'</ul>';
+  const sq=M.sequences.filter(s=>(s.items||[]).some(i=>norm(i)===norm(f.n)||(f.aka||[]).some(a=>norm(a)===norm(i)))).slice(0,6);
+  if(sq.length)h+='<div class="sec">Sequences & mnemonics</div>'+sq.map(s=>'<div class="pq"><b>'+s.title+'</b>'+(s.kind==='order'?' (order)':'')+'<br>'+s.items.join(' \u2192 ')+(s.note?'<br><i>'+s.note+'</i>':'')+'</div>').join('');
+  const pq=M.pyq[f.id]||[];if(pq.length)h+='<div class="sec">Past questions that mention it ('+pq.length+')</div>'+pq.slice(0,6).map(q=>'<div class="pq"><b>'+q.y+' \u00b7 '+q.ex+'</b> \u2014 '+q.t+'</div>').join('')+(pq.length>6?'<div class="sub">+'+(pq.length-6)+' more in the PYQ Atlas</div>':'');
+  if(f.lessons&&f.lessons.length)h+='<div class="sec">Taught in</div>'+f.lessons.map(n=>{const Ls=M.lessons[n];if(!Ls)return '';const ts=f.ts&&f.ts[n];const sec=tsec(ts);return '<a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+Ls.v+(sec?'&t='+sec+'s':'')+'">Lesson '+n+' \u00b7 '+Ls.t+(ts?' @'+ts:'')+'</a><br>'}).join('');
+  $('#sbody').innerHTML=h}
+const norm=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\b(river|nadi|pass|la|range|hills?|mountains?|mts?|lake|tal|glacier|plateau)\b/g,'').replace(/[^a-z0-9]/g,'');
+function tsec(t){if(!t)return 0;const p=String(t).split(':').map(Number);if(p.some(isNaN))return 0;return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+(p[1]||0)}
+$('#sbody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){const f=byId[g.dataset.go];if(f)select(f)}});
+function openSheet(){$('#sheet').style.display='block';S.sheetOpen=true}function closeSheet(){$('#sheet').style.display='none';S.sheetOpen=false}
+$('#sx').onclick=()=>{closeSheet();S.sel=null;if(!S.focusState&&!S.area){S.hl=null;applyAll();restoreView()}else applyAll()};
+$('#search').addEventListener('input',e=>{const q=norm(e.target.value),box=$('#sres');if(q.length<2){box.style.display='none';return}
+  const m=F.filter(f=>[f.n,...(f.aka||[])].some(n=>norm(n).includes(q))).slice(0,12);
+  box.innerHTML=m.map(f=>'<div data-go="'+f.id+'">'+f.n+' <small>'+(f.aka&&f.aka.length?'also '+f.aka.slice(0,2).join(', ')+' \u00b7 ':'')+f.cat+'</small></div>').join('')||'<div><small>No match</small></div>';box.style.display='block'});
+$('#sres').addEventListener('click',e=>{const d=e.target.closest('[data-go]');if(d){$('#sres').style.display='none';$('#search').value='';const f=byId[d.dataset.go];if(f.geom==='n'){detail(f);openSheet()}else select(f)}});
+function iconSvg(cat){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','-12 -12 24 24');const g=el('g',{},s);if(cat==='region'){el('rect',{x:-9,y:-7,width:18,height:14,fill:'#1f3347',stroke:'#587891','stroke-width':1.5,rx:2},g)}else if(cat==='river'){el('path',{d:'M-9,6 Q-3,-8 2,0 T9,-6',fill:'none',stroke:COL.river,'stroke-width':2.4},g)}else icon(g,cat);return s.outerHTML}
+function openLayers(){
+  const P=$('#panel');const counts={};F.forEach(f=>{if(f.geom!=='n')counts[f.cat]=(counts[f.cat]||0)+1});counts.state=M.states.length;counts.source=F.filter(f=>f.src_pt).length;
+  let h='<div class="row" style="justify-content:space-between"><div class="big">Layers</div><button class="btn" id="pc">Done</button></div><div style="color:var(--mute);margin:4px 0 8px">Show = draw it on the map. Names = print its labels. Switch Names off to test yourself.</div>';
+  h+='<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><button class="btn g" id="allshow">Show all</button><button class="btn g" id="noshow">Hide all</button><button class="btn g" id="allnames">All names on</button><button class="btn g" id="nonames">All names off</button></div>';
+  h+='<div class="lrow" style="color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:1px"><span style="width:22px"></span><span class="nm">Layer</span><span class="cb" style="width:54px;justify-content:center">Show</span><span class="cb" style="width:54px;justify-content:center">Names</span></div>';
+  LAYERS.forEach(([k,n,ic])=>{h+='<div class="lrow">'+iconSvg(ic)+'<span class="nm">'+n+' <span class="ct">'+(counts[k]||0)+'</span></span><label class="cb" style="width:54px;justify-content:center"><input type="checkbox" data-sh="'+k+'" '+(S.layers.has(k)?'checked':'')+'></label><label class="cb" style="width:54px;justify-content:center"><input type="checkbox" data-nm="'+k+'" '+(S.names[k]!==false?'checked':'')+'></label></div>'});
+  h+='<h4>Options</h4><div class="lrow"><span class="nm">Print height next to peak names</span><label class="cb"><input type="checkbox" id="elv" '+(S.showElev?'checked':'')+'></label></div>';
+  P.innerHTML=h;P.style.display='block';
+  P.onchange=e=>{const t=e.target;if(t.dataset.sh){t.checked?S.layers.add(t.dataset.sh):S.layers.delete(t.dataset.sh)}if(t.dataset.nm){S.names[t.dataset.nm]=t.checked}if(t.id==='elv')S.showElev=t.checked;applyAll()};
+  $('#pc').onclick=()=>P.style.display='none';
+  $('#allshow').onclick=()=>{LAYERS.forEach(l=>S.layers.add(l[0]));applyAll();openLayers()};$('#noshow').onclick=()=>{S.layers.clear();applyAll();openLayers()};
+  $('#allnames').onclick=()=>{LAYERS.forEach(l=>S.names[l[0]]=true);applyAll();openLayers()};$('#nonames').onclick=()=>{LAYERS.forEach(l=>S.names[l[0]]=false);applyAll();openLayers()};
+}
+$('#bLayers').onclick=openLayers;
+function openAreas(){
+  const P=$('#panel');let h='<div class="row" style="justify-content:space-between"><div class="big">Study area</div><button class="btn" id="pc">Done</button></div><div style="color:var(--mute);margin:4px 0 8px">Tap an area to zoom to it and light up everything in it. The rest of the map stays visible but dimmed.</div>';
+  h+='<span class="node '+(!S.area?'on':'')+'" data-area="">Whole map</span>';
+  M.study.forEach(g=>{h+='<span class="node k">'+g.name+'</span>';g.nodes.forEach(n=>{h+='<span class="node '+(S.area&&S.area.id===n.id?'on':'')+'" data-area="'+n.id+'">'+n.name+' <small>'+n.ids.length+'</small></span>'})});
+  P.innerHTML=h;P.style.display='block';$('#pc').onclick=()=>P.style.display='none';
+  P.onclick=e=>{const n=e.target.closest('[data-area]');if(!n)return;P.style.display='none';const id=n.dataset.area;
+    if(!id){S.area=null;S.hl=null;closeSheet();applyAll();if(!restoreView())fit();return}
+    let node;M.study.forEach(g=>g.nodes.forEach(x=>{if(x.id===id)node=x}));S.area=node;S.focusState=null;S.sel=null;S.hl=new Set(node.ids);
+    node.ids.forEach(i=>{const f=byId[i];if(f)S.layers.add(f.cat)});closeSheet();applyAll();
+    const bb=[1e9,1e9,-1e9,-1e9];node.ids.forEach(i=>{const f=byId[i];if(f&&f.bb){bb[0]=Math.min(bb[0],f.bb[0]);bb[1]=Math.min(bb[1],f.bb[1]);bb[2]=Math.max(bb[2],f.bb[2]);bb[3]=Math.max(bb[3],f.bb[3])}});if(bb[0]<1e8)flyTo(bb,.1)}}
+$('#bArea').onclick=openAreas;
+$('#tabs').onclick=e=>{const t=e.target.closest('.tab');if(t)setMode(t.dataset.m)};
+function poolFor(){let p=F.filter(f=>f.visible&&f.geom!=='n'&&f.cat!=='state');if(S.focusState)p=p.filter(f=>(f.sts||[]).includes(S.focusState));if(S.area)p=p.filter(f=>S.area.ids.includes(f.id));return p}
+function setMode(m){
+  S.mode=m;S.quiz=null;$('#qbar').style.display='none';gM.innerHTML='';
+  if(m==='explore'){applyAll();return}
+  closeSheet();S.sel=null;
+  const pool=poolFor();if(!pool.length){alert('Nothing to practise with the current layers/area. Turn some layers on in Layers.');S.mode='explore';applyAll();return}
+  const w=id=>S.weak[id]||0;pool.sort((a,b)=>w(b.id)-w(a.id)||Math.random()-.5);
+  S.quiz={pool:new Set(pool.map(f=>f.id)),order:pool.map(f=>f.id),i:0,shown:new Set(),score:0,wrong:[],answers:{}};
+  if(m==='find')findNext();if(m==='type')typeStart();if(m==='reveal')revealStart();applyAll();
+}
+function qbar(h){const q=$('#qbar');q.innerHTML=h;q.style.display='block'}
+function bump(id,ok){S.weak[id]=Math.max(0,(S.weak[id]||0)+(ok?-1:2));localStorage.setItem('imap_weak',JSON.stringify(S.weak))}
+const cname=f=>{const L=LAYERS.find(l=>l[0]===f.cat);return L?L[1].toLowerCase().replace(/s$/,''):f.cat};
+function findNext(){const q=S.quiz;if(q.i>=q.order.length)return findEnd();const f=byId[q.order[q.i]];
+  qbar('<div style="color:var(--mute)">'+(q.i+1)+' / '+q.order.length+' \u00b7 score '+q.score+'</div><div class="big">Find: '+f.n+' <span style="font-weight:400;color:var(--mute);font-size:13px">('+cname(f)+')</span></div><div id="fb" style="color:var(--mute)">Tap its place on the map.</div><div style="margin-top:8px"><button class="btn g" id="skp">Skip</button> <button class="btn g" id="qx">Stop</button></div>');
+  $('#skp').onclick=()=>{bump(f.id,false);q.wrong.push(f.id);reveal1(f,false)};$('#qx').onclick=()=>setMode('explore')}
+function findTap(wx,wy,id){const q=S.quiz;if(q.locked)return;const f=byId[q.order[q.i]];let ok=false,km=null;
+  if(id&&id===f.id)ok=true;else if(f.geom==='p'||(f.ix!=null&&!f.pts)){const px=f.x!=null?f.x:f.ix,py=f.y!=null?f.y:f.iy;const d=Math.hypot(wx-px,wy-py);ok=d<=16/vb.k+4;if(!ok)km=Math.round(d*M.kmPerUnit)}
+  else{ok=hitNear(f,wx,wy)}
+  if(ok){q.score++;bump(f.id,true)}else{q.wrong.push(f.id);bump(f.id,false)}reveal1(f,ok,km)}
+function hitNear(f,wx,wy){const pts=f.pts||[];let b=1e9;for(const p of pts){const d=Math.hypot(p[0]-wx,p[1]-wy);if(d<b)b=d}return b<=Math.max(10,(f.w||10)/2+6)}
+function reveal1(f,ok,km){const q=S.quiz;q.locked=true;q.shown.add(f.id);S.sel=f.id;S.hl=new Set([f.id]);applyAll();
+  $('#fb').innerHTML=(ok?'<span class="good">\u2714 Correct</span>':'<span class="badc">\u2718 '+(km!=null?km+' km away':'Not there')+'</span>')+' \u2014 highlighted on the map.';
+  $('#skp').textContent='Next';$('#skp').onclick=()=>{q.locked=false;q.shown.delete(f.id);S.sel=null;S.hl=null;q.i++;applyAll();findNext()};
+  const b=bbOf(f,new Set([f.id]));if(b&&f.geom!=='p')flyTo(b,.6,300)}
+function findEnd(){const q=S.quiz;qbar('<div class="big">Done: '+q.score+' / '+q.order.length+'</div><div style="color:var(--mute)">Missed places come first next time.</div><div style="margin-top:8px"><button class="btn" id="rst">Again</button> <button class="btn g" id="qx">Close</button></div>');$('#rst').onclick=()=>setMode('find');$('#qx').onclick=()=>setMode('explore')}
+function mkPos(f){return f.geom==='p'?[f.x,f.y]:f.ix!=null?[f.ix,f.iy]:f.lx!=null?[f.lx,f.ly]:[(f.bb[0]+f.bb[2])/2,(f.bb[1]+f.bb[3])/2]}
+function typeStart(){const q=S.quiz;q.order=q.order.slice(0,60);q.num={};q.order.forEach((id,i)=>q.num[id]=i+1);drawMarkers();
+  qbar('<div style="color:var(--mute)">Tap a numbered marker, then type its name.</div><div id="tprog" class="big"></div><div style="margin-top:8px"><span class="pill '+(S.checkMode==='enter'?'on':'')+'" id="cm1" style="display:inline-flex">Check on Enter</span> <span class="pill '+(S.checkMode==='end'?'on':'')+'" id="cm2" style="display:inline-flex">Check at the end</span></div><div style="margin-top:8px"><button class="btn" id="fin">Finish</button> <button class="btn g" id="qx">Stop</button></div>');
+  $('#cm1').onclick=()=>{S.checkMode='enter';typeStart()};$('#cm2').onclick=()=>{S.checkMode='end';typeStart()};$('#fin').onclick=typeEnd;$('#qx').onclick=()=>setMode('explore');updProg()}
+function drawMarkers(){gM.innerHTML='';const q=S.quiz;q.order.forEach(id=>{const f=byId[id];const [x,y]=mkPos(f);const g=el('g',{class:'hit ic','data-id':id,'data-x':x,'data-y':y},gM);const a=q.answers[id];el('circle',{r:12,fill:a?(a.ok?'#4cc38a':'#ef6a6a'):'#ffc247',stroke:'#0a121a','stroke-width':1.6},g);const t=el('text',{},g);t.textContent=q.num[id]});apply()}
+function updProg(){const q=S.quiz;const n=Object.keys(q.answers).length,ok=Object.values(q.answers).filter(a=>a.ok).length;$('#tprog').textContent=(S.checkMode==='enter'?ok+' correct of '+n+' answered \u00b7 ':n+' answered \u00b7 ')+q.order.length+' markers'}
+function askType(id){const q=S.quiz,f=byId[id],a=q.answers[id];
+  qbar('<div style="color:var(--mute)">Marker '+q.num[id]+' \u00b7 '+cname(f)+'</div><input id="ti" autocomplete="off" autocapitalize="none" placeholder="Type the name\u2026" value="'+(a&&a.ok?a.v:'')+'"><div id="tf" style="margin-top:4px;min-height:20px"></div><div style="margin-top:6px"><button class="btn" id="tg">'+(S.checkMode==='enter'?'Check':'Save')+'</button> <button class="btn g" id="tb">Back</button> <button class="btn g" id="tsh">Show answer</button></div>');
+  const inp=$('#ti');setTimeout(()=>inp.focus(),60);
+  const go=()=>{const v=inp.value.trim();if(!v)return;const ok=match(v,f);q.answers[id]={v,ok};
+    if(S.checkMode==='enter'){bump(id,ok);$('#tf').innerHTML=ok?'<span class="good">\u2714 '+f.n+'</span>':'<span class="badc">\u2718 not quite \u2014 try again or show the answer</span>';drawMarkers();updProg();if(ok)setTimeout(typeStart,550)}else{drawMarkers();typeStart()}};
+  $('#tg').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};$('#tb').onclick=typeStart;
+  $('#tsh').onclick=()=>{q.answers[id]={v:'',ok:false,shown:true};bump(id,false);$('#tf').innerHTML='<b>'+f.n+'</b>'+(f.aka&&f.aka.length?' <span style="color:var(--mute)">('+f.aka[0]+')</span>':'');drawMarkers();updProg()}}
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++)m[i]=[i];for(let j=0;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function match(v,f){const n=norm(v);if(!n)return false;return [f.n,...(f.aka||[])].some(x=>{const y=norm(x);if(!y)return false;if(n.length>=5&&(y.includes(n)||n.includes(y)&&y.length>=5))return true;return lev(n,y)<=(y.length<5?0:y.length<9?1:2)})}
+function typeEnd(){const q=S.quiz;let ok=0;q.order.forEach(id=>{const a=q.answers[id];if(a&&S.checkMode==='end'){a.ok=match(a.v,byId[id]);bump(id,a.ok)}if(a&&a.ok)ok++});drawMarkers();
+  const miss=q.order.filter(id=>!(q.answers[id]&&q.answers[id].ok));miss.forEach(id=>q.shown.add(id));
+  qbar('<div class="big">'+ok+' / '+q.order.length+' correct</div><div style="color:var(--mute);max-height:96px;overflow:auto">Missed: '+(miss.map(id=>q.num[id]+' '+byId[id].n).join(' \u00b7 ')||'none')+'</div><div style="margin-top:8px"><button class="btn" id="rst">Again (weak first)</button> <button class="btn g" id="qx">Close</button></div>');
+  $('#rst').onclick=()=>setMode('type');$('#qx').onclick=()=>setMode('explore');applyAll()}
+function revealStart(){S.quiz.i=0;revealNext()}
+function revealNext(){const q=S.quiz;if(q.i>=q.order.length){qbar('<div class="big">Finished \u2014 '+q.score+' / '+q.order.length+'</div><div style="margin-top:8px"><button class="btn" id="rst">Again</button> <button class="btn g" id="qx">Close</button></div>');$('#rst').onclick=()=>setMode('reveal');$('#qx').onclick=()=>setMode('explore');return}
+  const f=byId[q.order[q.i]];S.sel=f.id;S.hl=new Set([f.id]);q.shown.delete(f.id);applyAll();const b=bbOf(f,new Set([f.id]));if(b)flyTo(b,f.geom==='p'?4:.5,350);
+  qbar('<div style="color:var(--mute)">'+(q.i+1)+' / '+q.order.length+' \u00b7 name the highlighted '+cname(f)+'</div><input id="ri" autocomplete="off" autocapitalize="none" placeholder="Type your answer\u2026 (spelling can be close)"><div id="rf" style="margin-top:4px;min-height:22px"></div><div style="margin-top:6px" id="rb"><button class="btn" id="rc">Check</button> <button class="btn g" id="rs">Show answer</button> <button class="btn g" id="qx">Stop</button></div>');
+  const inp=$('#ri');setTimeout(()=>inp.focus(),60);$('#qx').onclick=()=>setMode('explore');
+  const done=ok=>{q.shown.add(f.id);applyAll();bump(f.id,ok);if(ok)q.score++;$('#rf').innerHTML=(ok?'<span class="good">\u2714 Correct</span> \u2014 ':'<span class="badc">\u2718</span> It is ')+'<b>'+f.n+'</b>'+(f.aka&&f.aka.length?' <span style="color:var(--mute)">('+f.aka[0]+')</span>':'');$('#rb').innerHTML='<button class="btn" id="nx">Next</button> <button class="btn g" id="qx2">Stop</button>';$('#nx').onclick=()=>{q.shown.delete(f.id);q.i++;revealNext()};$('#qx2').onclick=()=>setMode('explore')};
+  let tries=0;const go=()=>{const v=inp.value.trim();if(!v)return;if(match(v,f))return done(true);tries++;if(tries>=2)return done(false);$('#rf').innerHTML='<span class="badc">Not quite \u2014 one more try, or Show answer.</span>'};
+  $('#rc').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};$('#rs').onclick=()=>done(false)}
+window.addEventListener('resize',fit);
+build();fit();
+}
+(function(){if(window.__EMBED_MAP){window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.mapdata&&!window.__mapBooted){window.__mapBooted=1;__mapBoot(e.data.mapdata)}});try{parent.postMessage({mapready:1},location.origin)}catch(x){}}else __mapBoot(/*DATA*/null)})();
+</script></body></html>
