@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>India Map Atlas</title>
 <style>
-:root{--bg:#0e1620;--sea:#102030;--ink:#e9eff5;--mute:#8ea3b6;--acc:#ffc247;--ok:#4cc38a;--bad:#ef6a6a;--line:#2a3f52;--panel:#15212c;--chip:#1c2b39}
+:root{--bg:#0c1117;--sea:#0a0f14;--ink:#e9eff5;--mute:#8ea3b6;--acc:#ffc247;--ok:#4cc38a;--bad:#ef6a6a;--line:#2a3f52;--panel:#15212c;--chip:#1c2b39}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{touch-action:pan-x pan-y;margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
@@ -29,7 +29,7 @@ text{font-family:inherit}
 .rl{font-weight:700;fill:#f0d9b8;paint-order:stroke;stroke:#2a1c0c;stroke-width:2px;stroke-linejoin:round;pointer-events:none;text-anchor:middle}
 .rl.hills{fill:#cfe6b6;stroke:#1d2b10}
 .halo{display:none;pointer-events:none}
-.dim{opacity:.38}
+.dim{opacity:.09}
 .hit{cursor:pointer}
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:56%;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px 14px 16px;overflow:auto;display:none;z-index:7;box-shadow:0 -8px 24px #000a}
 #sheet h3{margin:0 40px 2px 0;font-size:18px}
@@ -66,7 +66,7 @@ a{color:#7cc4ff}
 <body><div id="app">
 <div id="top">
   <div class="row"><div class="tabs" id="tabs"><div class="tab on" data-m="explore">Explore</div><div class="tab" data-m="find">Find it</div><div class="tab" data-m="type">Type</div><div class="tab" data-m="reveal">Reveal</div></div></div>
-  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
+  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><div class="pill" id="bDetail">Key</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
 </div>
 <div id="sres"></div>
 <div id="mapwrap">
@@ -87,9 +87,9 @@ function __mapBoot(M){
 const W=M.w,H=M.h,$=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 const el=(t,a={},p=null)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const F=M.features,byId={};F.forEach(f=>byId[f.id]=f);
-const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#58b4ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3',confluence:'#7ee0ff'};
+const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#4db3ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3',confluence:'#7ee0ff'};
 const LAYERS=[['state','States','region'],['river','Rivers','river'],['confluence','Confluences (where rivers meet)','confluence'],['source','River sources','source'],['canal','Canals','canal'],['range','Mountain ranges','range'],['hills','Hills','hills'],['peak','Peaks','peak'],['pass','Passes','pass'],['plateau','Plateaus, plains, valleys','plateau'],['glacier','Glaciers','glacier'],['lake','Lakes','lake'],['dam','Dams & barrages','dam'],['town','Towns','town'],['park','National parks','park'],['island','Islands','island']];
-let S={hiddenIds:new Set(),undo:[],redo:[],mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
+let S={detail:1,hiddenIds:new Set(),undo:[],redo:[],mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
 LAYERS.forEach(l=>S.names[l[0]]=true);
 const svg=$('#map'),world=$('#world'),defs=$('#defs-paths');
 let gC,gS,gA,gR,gK,gP,gM;
@@ -108,10 +108,10 @@ function icon(g,cat){
 function build(){
   world.innerHTML='';defs.innerHTML='';
   gC=el('g',{},world);gS=el('g',{},world);gA=el('g',{},world);gR=el('g',{},world);gK=el('g',{},world);gP=el('g',{},world);gM=el('g',{class:'mk'},world);
-  M.countries.forEach(c=>{el('path',{d:c.d,fill:'#172736',stroke:'#2f4658','stroke-width':.8,'vector-effect':'non-scaling-stroke'},gC)});
+  M.countries.forEach(c=>{el('path',{d:c.d,fill:'#0f151b',stroke:'#27323e','stroke-width':.8,'vector-effect':'non-scaling-stroke'},gC)});
   M.countries.forEach(c=>{if(c.lx!=null){const g=el('g',{class:'pt fixed','data-x':c.lx,'data-y':c.ly},gP);const t=el('text',{class:'t country','text-anchor':'middle'},g);t.textContent=c.n.toUpperCase()}});
   M.states.forEach(s=>{
-    s._p=el('path',{d:s.d,fill:'#1f3347',stroke:'#587891','stroke-width':1,'vector-effect':'non-scaling-stroke','fill-rule':'evenodd','data-id':s.id,class:'hit st'},gS);
+    s._p=el('path',{d:s.d,fill:'#18202a',stroke:'#4b5b70','stroke-width':1,'vector-effect':'non-scaling-stroke','fill-rule':'evenodd','data-id':s.id,class:'hit st'},gS);
     const g=el('g',{class:'pt fixed','data-x':s.lx,'data-y':s.ly},gP);const t=el('text',{class:'t state','text-anchor':'middle'},g);t.textContent=s.n.replace('Andaman and Nicobar Islands','A & N Is.').replace('Dadra and Nagar Haveli and Daman and Diu','DNH & DD').replace('Jammu and Kashmir','J&K');s._lab=g;s._t=t});
   F.forEach(f=>{f.els=[];f.halos=[];f.pg=null;f.lab=null;draw(f)});
   applyAll();
@@ -129,12 +129,13 @@ function setLabel(f){const t=f.lab;if(!t)return;t.innerHTML='';const n=document.
 function draw(f){
   if(f.geom==='n')return;
   if(f.cat==='river'||f.cat==='canal'){
-    const w=f.cat==='canal'?1.8:(f.order>=3?3.2:f.order===2?2.2:1.5);
+    const w=f.cat==='canal'?1.8:(f.order>=3?4.2:f.order===2?2.8:1.8);
     const hl=el('path',{d:f.d,fill:'none',stroke:'#ffc247','stroke-width':w+7,opacity:.5,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke',class:'halo'},gR);f.halos.push(hl);f.els.push(hl);
     const p=el('path',{d:f.d,fill:'none',stroke:COL[f.cat],'stroke-width':w,'stroke-dasharray':f.cat==='canal'?'6 4':'','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},gR);f.els.push(p);
     const h=el('path',{d:f.d,fill:'none',stroke:'transparent','stroke-width':16,'vector-effect':'non-scaling-stroke',class:'hit','data-id':f.id},gR);f.els.push(h);
     if(f.lx!=null){const g=el('g',{class:'pt hit','data-id':f.id,'data-x':f.lx,'data-y':f.ly},gP);const t=el('text',{class:'t river','text-anchor':'middle'},g);f.lab=t;f.pg=g;f.noIcon=true;f.els.push(g);setLabel(f)}
-    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');const st=el('text',{class:'t river','text-anchor':'start',x:10,y:4},g);st.textContent='Source of '+f.n+(f.src_name?' \u2014 '+f.src_name.replace(/^(rises|originates|origin|source|starts|emerges)( in| at| from| near| is)?\s*/i,'').split(/\s+(?:Called|Also|called|also)\b/)[0].replace(/\s*\([^)]*\)/g,'').slice(0,44):'');st.style.display='none';f.srcg=g;f.srct=st}
+    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');const st=el('text',{class:'t river','text-anchor':'start',x:10,y:4},g);st.textContent=(f.dist&&byId[f.parent]?'Leaves '+byId[f.parent].n:'Source of '+f.n)+(false?' \u2014 '+f.src_name.replace(/^(rises|originates|origin|source|starts|emerges)( in| at| from| near| is)?\s*/i,'').split(/\s+(?:Called|Also|called|also)\b/)[0].replace(/\s*\([^)]*\)/g,'').slice(0,44):'');st.style.display='none';f.srcg=g;f.srct=st}
+    if(f.mouth&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.mouth.pt[0],'data-y':f.mouth.pt[1]},gP);el('rect',{x:-5,y:-5,width:10,height:10,fill:'#ffc247',stroke:'#0a121a','stroke-width':1.6,transform:'rotate(45)'},g);const t=el('text',{class:'t river','text-anchor':'start',x:11,y:4},g);t.textContent=f.mouth.kind==='sea'?'End: '+f.mouth.name:f.mouth.kind==='river'?'Joins '+f.mouth.name:'Ends here';g.style.display='none';f.mouthg=g}
     return}
   if(f.cat==='range'||f.cat==='hills'){
     const col=f.cat==='range'?'#c79b6a':'#9fc67f';
@@ -184,7 +185,8 @@ function declutter(){
   const rel=vb.k/fitK;
   const minRel=f=>{switch(f.cat){case 'peak':return f.elev>=8000?0.9:f.elev>=7600?1.7:3.2;case 'pass':return 2.6;case 'hills':return 2.4;case 'range':return 1.3;case 'plateau':return 0.7;case 'river':return f.order>=3?0:f.order===2?1.8:3.2;case 'town':return 3.2;case 'confluence':return f.named?1.8:3.4;default:return 2.4}};
   const lit=f=>S.sel===f.id||(S.hl&&S.hl.has(f.id)&&S.hl.size<400)||(S.quiz&&S.quiz.pool.has(f.id));
-  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg){f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||S.sel===f.id?'':'none';if(f.srct)f.srct.style.display=(S.sel===f.id)?'':'none'}});
+  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg){f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||S.sel===f.id?'':'none';if(f.srct)f.srct.style.display=(S.sel===f.id)?'':'none'}
+    if(f.mouthg)f.mouthg.style.display=(S.sel===f.id&&f.visible)?'':'none'});
   const items=F.filter(f=>f.pg&&f.lod);
   M.states.forEach(s=>{if(s._lab.style.display!=='none')items.push({id:s.id,pg:s._lab,lab:s._t,state:true,noIcon:true,nameOn:true,rank:4,cat:'state'})});
   const pri=f=>(S.sel===f.id?1e9:S.hl&&S.hl.has(f.id)?1e7:0)+(f.rank||0)+(f.cat==='peak'?(f.elev||0)/50:0);
@@ -196,7 +198,7 @@ function declutter(){
     const x=+f.pg.dataset.x*k+vb.x,y=+f.pg.dataset.y*k+vb.y;
     const txt=f.lab.textContent||'';const w=Math.max(20,txt.length*6.2),h=13;
     const opts=f.noIcon?[[-w/2,-h/2,'m',0,4]]:[[-w/2,7,'m',0,18],[10,-h/2,'s',10,4],[-10-w,-h/2,'e',-10,4],[-w/2,-22,'m',0,-11]];
-    const prio=pri(f)>=1e7;
+    const prio=pri(f)>=1e9;
     for(const [dx,dy,a,tx,ty] of opts){const b=R(x+dx,y+dy,w,h);
       if(prio||!hit(b)){boxes.push(b);f.lab.style.display='';f.lab.setAttribute('text-anchor',a==='m'?'middle':a==='s'?'start':'end');f.lab.setAttribute('x',tx);f.lab.setAttribute('y',ty);break}}
   });
@@ -223,10 +225,11 @@ function flyTo(bb,pad=.15,ms=450){rememberView();const r=$('#mapwrap').getBoundi
 const cen=()=>{const r=svg.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
 $('#zin').onclick=()=>{userMoved();const [x,y]=cen();zoomAt(x,y,Math.min(60,vb.k*1.6))};$('#zout').onclick=()=>{userMoved();const [x,y]=cen();zoomAt(x,y,Math.max(.4,vb.k/1.6))};
 $('#zhome').onclick=()=>{S.focusState=null;S.hl=null;S.sel=null;S.area=null;S.prevView=null;closeSheet();applyAll();fit()};
+const isLit=f=>S.sel===f.id||!!(S.hl&&S.hl.size<400&&S.hl.has(f.id));
 function applyAll(){
   const hl=S.hl;
   F.forEach(f=>{
-    f.visible=S.layers.has(f.cat)&&!S.hiddenIds.has(f.id);
+    f.visible=S.layers.has(f.cat)&&!S.hiddenIds.has(f.id)&&((f.tier||1)<=S.detail||isLit(f));
     f.nameOn=f.visible&&S.names[f.cat]!==false;
     if(S.quiz&&S.quiz.pool.has(f.id))f.nameOn=f.visible&&S.quiz.shown.has(f.id);
     const member=!hl||hl.has(f.id)||S.sel===f.id;
@@ -238,8 +241,8 @@ function applyAll(){
     if(f.lab){f.showAlt=on;setLabel(f)}
   });
   M.states.forEach(s=>{const show=S.layers.has('state'),foc=S.focusState===s.id;
-    s._p.style.opacity=S.focusState&&!foc?.75:1;s._p.setAttribute('fill',foc?'#2f4f6e':'#1f3347');s._p.setAttribute('stroke',foc?'#ffc247':'#587891');s._p.setAttribute('stroke-width',foc?2.6:show?1:.3);
-    s._lab.style.display=show&&S.names.state!==false?'':'none'});
+    s._p.style.opacity=(S.sel||(S.hl&&S.hl.size<400&&!S.focusState))?.4:(S.focusState&&!foc?.75:1);s._p.setAttribute('fill',foc?'#2a3a4c':'#18202a');s._p.setAttribute('stroke',foc?'#ffc247':'#4b5b70');s._p.setAttribute('stroke-width',foc?2.6:show?1:.3);
+    s._lab.style.display=show&&S.names.state!==false?'':'none';s._lab.classList.toggle('dim',!!(S.sel||(S.hl&&S.hl.size<400&&!S.focusState)))});
   apply();renderBars();
 }
 const byState=id=>M.states.find(s=>s.id===id);
@@ -290,7 +293,7 @@ function stateCard(s,inS,peaks){
   openSheet()}
 function select(f,fly=true){
   S.sel=f.id;S.top=null;const hl=new Set([f.id]);(f.links||[]).forEach(l=>byId[l.to]&&hl.add(l.to));
-  if(f.cat==='river'||f.cat==='canal'){const sy=systemOf(f);sy.set.forEach(i=>hl.add(i))}
+  if(f.cat==='river'||f.cat==='canal'){F.forEach(g=>{if(g.parent===f.id&&g.cat==='river')hl.add(g.id);if(g.cat==='confluence'&&(g.links||[]).some(l=>l.to===f.id))hl.add(g.id)});if(f.parent&&byId[f.parent]&&byId[f.parent].cat==='river')hl.add(f.parent)}
   if(f.cat==='range'||f.cat==='hills'){const kids=F.filter(g=>g.parent===f.id);kids.forEach(k=>hl.add(k.id));const top=kids.filter(k=>k.cat==='peak'&&k.elev).sort((a,b)=>b.elev-a.elev)[0];S.top=top||null;if(top)hl.add(top.id)}
   S.hl=hl;S.layers.add(f.cat);if(f.cat==='river')S.layers.add('source');
   detail(f);openSheet();applyAll();if(fly){const b=bbOf(f,hl);if(b)flyTo(b,.22)}}
@@ -315,6 +318,7 @@ function detail(f){
   if(S.top&&(f.cat==='range'||f.cat==='hills'))h+='<div class="sec">Highest peak taught in it</div><span class="lk" data-go="'+S.top.id+'" style="border-color:var(--acc);font-weight:700">\u25B2 '+S.top.n+' \u2014 '+S.top.elev.toLocaleString()+' m</span>';
   h+='<div class="sec" style="color:#e8b14a">From the lecture \u2014 as taught, not independently checked</div>';
   if(f.lec_states&&f.lec_states.length)h+='<div class="sub">Lecture places it in: '+f.lec_states.join(', ')+'</div>';
+  if(f.cat==='river')h+='<div class="sec">Highlight</div><span class="lk" data-sys="1">Light up the whole river system</span>';
   if(f.src_name)h+='<div class="sec">Origin (lecture)</div><div>'+f.src_name+'</div>';
   if(f.where)h+='<div class="sec">Where</div><div>'+f.where+'</div>';
   if(f.facts&&f.facts.length)h+='<div class="sec">Facts</div><ul>'+f.facts.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
@@ -328,28 +332,33 @@ function detail(f){
   $('#sbody').innerHTML=h}
 const norm=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\b(river|nadi|pass|la|range|hills?|mountains?|mts?|lake|tal|glacier|plateau)\b/g,'').replace(/[^a-z0-9]/g,'');
 function tsec(t){if(!t)return 0;const p=String(t).split(':').map(Number);if(p.some(isNaN))return 0;return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+(p[1]||0)}
-$('#sbody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){const f=byId[g.dataset.go];if(f)select(f)}});
+$('#sbody').addEventListener('click',e=>{const sy=e.target.closest('[data-sys]');if(sy&&S.sel&&byId[S.sel]){const f=byId[S.sel],st=systemOf(f);S.hl=new Set(st.set);S.hl.add(f.id);applyAll();const b=bbOf(f,S.hl);if(b)flyTo(b,.12);return}const g=e.target.closest('[data-go]');if(g){const f=byId[g.dataset.go];if(f)select(f)}});
 function openSheet(){$('#sheet').style.display='block';S.sheetOpen=true}function closeSheet(){$('#sheet').style.display='none';S.sheetOpen=false}
 $('#sx').onclick=()=>{closeSheet();S.sel=null;if(!S.focusState&&!S.area){S.hl=null;applyAll();restoreView()}else applyAll()};
 $('#search').addEventListener('input',e=>{const q=norm(e.target.value),box=$('#sres');if(q.length<2){box.style.display='none';return}
   const m=F.filter(f=>[f.n,...(f.aka||[])].some(n=>norm(n).includes(q))).slice(0,12);
   box.innerHTML=m.map(f=>'<div data-go="'+f.id+'">'+f.n+' <small>'+(f.aka&&f.aka.length?'also '+f.aka.slice(0,2).join(', ')+' \u00b7 ':'')+f.cat+'</small></div>').join('')||'<div><small>No match</small></div>';box.style.display='block'});
 $('#sres').addEventListener('click',e=>{const d=e.target.closest('[data-go]');if(d){$('#sres').style.display='none';$('#search').value='';const f=byId[d.dataset.go];if(f.geom==='n'){detail(f);openSheet()}else select(f)}});
-function iconSvg(cat){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','-12 -12 24 24');const g=el('g',{},s);if(cat==='region'){el('rect',{x:-9,y:-7,width:18,height:14,fill:'#1f3347',stroke:'#587891','stroke-width':1.5,rx:2},g)}else if(cat==='river'){el('path',{d:'M-9,6 Q-3,-8 2,0 T9,-6',fill:'none',stroke:COL.river,'stroke-width':2.4},g)}else icon(g,cat);return s.outerHTML}
+function iconSvg(cat){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','-12 -12 24 24');const g=el('g',{},s);if(cat==='region'){el('rect',{x:-9,y:-7,width:18,height:14,fill:'#18202a',stroke:'#4b5b70','stroke-width':1.5,rx:2},g)}else if(cat==='river'){el('path',{d:'M-9,6 Q-3,-8 2,0 T9,-6',fill:'none',stroke:COL.river,'stroke-width':2.4},g)}else icon(g,cat);return s.outerHTML}
 function openLayers(){
   const P=$('#panel');const counts={};F.forEach(f=>{if(f.geom!=='n')counts[f.cat]=(counts[f.cat]||0)+1});counts.state=M.states.length;counts.source=F.filter(f=>f.src_pt).length;
   let h='<div class="row" style="justify-content:space-between"><div class="big">Layers</div><button class="btn" id="pc">Done</button></div><div style="color:var(--mute);margin:4px 0 8px">Show = draw it on the map. Names = print its labels. Switch Names off to test yourself.</div>';
+  h+='<h4 style="margin-top:4px">How much of the lecture to show</h4>'+DET.map(d=>'<div class="lrow" data-det="'+d[0]+'" style="cursor:pointer"><span class="nm">'+d[1]+' <span class="ct">'+F.filter(f=>f.geom!=='n'&&(f.tier||1)<=d[0]).length+' places</span><br><span class="ct" style="font-weight:400">'+d[2]+'</span></span><label class="cb"><input type="radio" name="det" '+(S.detail===d[0]?'checked':'')+'></label></div>').join('')+'<h4>Layers</h4>';
   h+='<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><button class="btn g" id="allshow">Show all</button><button class="btn g" id="noshow">Hide all</button><button class="btn g" id="allnames">All names on</button><button class="btn g" id="nonames">All names off</button></div>';
   h+='<div class="lrow" style="color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:1px"><span style="width:22px"></span><span class="nm">Layer</span><span class="cb" style="width:54px;justify-content:center">Show</span><span class="cb" style="width:54px;justify-content:center">Names</span></div>';
   LAYERS.forEach(([k,n,ic])=>{h+='<div class="lrow">'+iconSvg(ic)+'<span class="nm">'+n+' <span class="ct">'+(counts[k]||0)+'</span></span><label class="cb" style="width:54px;justify-content:center"><input type="checkbox" data-sh="'+k+'" '+(S.layers.has(k)?'checked':'')+'></label><label class="cb" style="width:54px;justify-content:center"><input type="checkbox" data-nm="'+k+'" '+(S.names[k]!==false?'checked':'')+'></label></div>'});
   h+='<h4>Options</h4><div class="lrow"><span class="nm">Print height next to peak names</span><label class="cb"><input type="checkbox" id="elv" '+(S.showElev?'checked':'')+'></label></div>';
   P.innerHTML=h;P.style.display='block';
+  P.onclick=e=>{const d=e.target.closest('[data-det]');if(d){setDetail(+d.dataset.det);openLayers()}};
   P.onchange=e=>{const t=e.target;if(t.dataset.sh){t.checked?S.layers.add(t.dataset.sh):S.layers.delete(t.dataset.sh)}if(t.dataset.nm){S.names[t.dataset.nm]=t.checked}if(t.id==='elv')S.showElev=t.checked;applyAll()};
   $('#pc').onclick=()=>P.style.display='none';
   $('#allshow').onclick=()=>{LAYERS.forEach(l=>S.layers.add(l[0]));applyAll();openLayers()};$('#noshow').onclick=()=>{S.layers.clear();applyAll();openLayers()};
   $('#allnames').onclick=()=>{LAYERS.forEach(l=>S.names[l[0]]=true);applyAll();openLayers()};$('#nonames').onclick=()=>{LAYERS.forEach(l=>S.names[l[0]]=false);applyAll();openLayers()};
 }
 $('#bLayers').onclick=openLayers;
+const DET=[[1,'Key','what he stressed: main rivers and major drilled items'],[2,'Taught','everything he drilled, including small tributaries'],[3,'All mentioned','everything he named, even in passing']];
+function setDetail(n){S.detail=n;$('#bDetail').textContent=DET.find(d=>d[0]===n)[1];applyAll()}
+$('#bDetail').onclick=()=>setDetail(S.detail%3+1);
 function openAreas(){
   const P=$('#panel');let h='<div class="row" style="justify-content:space-between"><div class="big">Study area</div><button class="btn" id="pc">Done</button></div><div style="color:var(--mute);margin:4px 0 8px">Tap an area to zoom to it and light up everything in it. The rest of the map stays visible but dimmed.</div>';
   h+='<span class="node '+(!S.area?'on':'')+'" data-area="">Whole map</span>';
@@ -416,7 +425,7 @@ function revealNext(){const q=S.quiz;if(q.i>=q.order.length){qbar('<div class="b
   let tries=0;const go=()=>{const v=inp.value.trim();if(!v)return;if(match(v,f))return done(true);tries++;if(tries>=2)return done(false);$('#rf').innerHTML='<span class="badc">Not quite \u2014 one more try, or Show answer.</span>'};
   $('#rc').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};$('#rs').onclick=()=>done(false)}
 window.addEventListener('resize',fit);
-window.__map={F,byId,select,flyTo,focusState,vb:()=>vb,S,hideBy,undoHide,redoHide};
+window.__map={F,byId,select,flyTo,focusState,vb:()=>vb,S,hideBy,undoHide,redoHide,setDetail};
 build();fit();
 }
 (function(){if(window.__EMBED_MAP){window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.mapdata&&!window.__mapBooted){window.__mapBooted=1;__mapBoot(e.data.mapdata)}});try{parent.postMessage({mapready:1},location.origin)}catch(x){}}else __mapBoot(/*DATA*/null)})();
