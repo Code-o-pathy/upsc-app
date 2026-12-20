@@ -349,6 +349,12 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 #pdfview .pg.note span{position:static;display:inline;color:inherit;font-size:inherit}
 .bk-mk{border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:600;padding:0;cursor:pointer;text-decoration:underline}
 @media (max-width:640px){#pdfview .pv-tools [data-a="in"],#pdfview .pv-tools [data-a="out"]{display:none}#pdfview .pv-tools .iconbtn{padding:7px 9px;font-size:13.5px}#pdfview .pv-sync{max-width:38%;overflow:hidden;text-overflow:ellipsis}}
+#pdfview{touch-action:pan-x pan-y;overscroll-behavior:contain}#pdfview .pv-bar{touch-action:manipulation}
+#pdfview .pv-find{background:var(--surface-1);border-bottom:1px solid var(--border);padding:6px 10px;max-height:46%;overflow:auto;color:var(--text-primary)}#pdfview .pv-find[hidden]{display:none}
+#pdfview .pv-find .fq{display:flex;gap:6px}#pdfview .pv-find input{flex:1;min-width:0;font-size:16px;padding:7px 9px}
+#pdfview .pv-find .fs{font-size:12px;color:var(--text-secondary);margin:4px 0}
+#pdfview .pv-find .fr{padding:7px 8px;border-top:1px solid var(--border);font-size:13px;cursor:pointer}#pdfview .pv-find .fr b{color:var(--accent)}#pdfview .pv-find .fr mark{background:#ffd900;color:#222;border-radius:2px;padding:0 1px}
+#pdfview .pg .fh{position:absolute;z-index:3;background:rgba(255,120,0,.38);mix-blend-mode:multiply;border-radius:2px;outline:1px solid rgba(200,80,0,.6)}
 #pdfview .pv-msg{color:#eee;text-align:center;padding:30vh 20px;font-size:15px}
 .bk-msg{font-size:12px;color:#c0392b;margin:-2px 0 8px 50px}
 </style>
@@ -518,9 +524,9 @@ window.__initBooks = function (api) {
     const el = document.createElement('div'); el.id = 'pdfview';
     el.innerHTML = `<div class="pv-bar"><button class="iconbtn" data-a="back">‹ Books</button><span class="pv-t">${esc(b.title)}</span><span class="pv-sync"></span></div>
       <div class="pv-bar pv-tools"><span class="pv-pg"><input type="number" min="1" inputmode="numeric"> / <span class="pv-n">…</span></span><button class="iconbtn" data-a="out" title="Zoom out">−</button><button class="iconbtn" data-a="in" title="Zoom in">+</button><span class="pv-sp"></span>
-      <button class="iconbtn" data-a="hl" title="Mark: drag on a page to highlight, or draw on a note page">🖍 Mark</button><button class="iconbtn" data-a="note" title="Add a blank note page after the current page">＋ Note</button><button class="iconbtn" data-a="mine" title="Show only what you highlighted and your note pages">My marks</button><button class="iconbtn" data-a="save" title="Save a copy of the book to this device's files">⤓</button></div>
+      <button class="iconbtn" data-a="find" title="Search the text of this book">🔍 Find</button><button class="iconbtn" data-a="hl" title="Mark: drag on a page to highlight, or draw on a note page">🖍 Mark</button><button class="iconbtn" data-a="note" title="Add a blank note page after the current page">＋ Note</button><button class="iconbtn" data-a="mine" title="Show only what you highlighted and your note pages">My marks</button><button class="iconbtn" data-a="save" title="Save a copy of the book to this device's files">⤓</button></div>
       <div class="pv-hint">Marking is on: drag on a page to highlight (tap a highlight to remove it), or draw on a note page. Tap 🖍 Mark again to scroll.</div>
-      <div class="pv-sc"><div class="pv-msg">Opening…</div></div><div class="pv-mine" hidden></div>`;
+      <div class="pv-find" hidden><div class="fq"><input type="search" enterkeyhint="search" placeholder="Search this book…"><button class="iconbtn" data-a="dofind">Search</button></div><div class="fs"></div><div class="fl"></div></div><div class="pv-sc"><div class="pv-msg">Opening…</div></div><div class="pv-mine" hidden></div>`;
     document.querySelector('.viz-root').appendChild(el); document.body.style.overflow = 'hidden';
     const sc = el.querySelector('.pv-sc'), mine = el.querySelector('.pv-mine'), inp = el.querySelector('input'), P = b.path;
     rd = { el, path: P, io: { disconnect() {} }, pdf: { destroy() {} } };
@@ -530,7 +536,7 @@ window.__initBooks = function (api) {
     el.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a || !pdf && a.dataset.a !== 'back') return; const k = a.dataset.a;
       if (k === 'back') { if (history.state && history.state.pdf) history.back(); else closeReader(); }
       else if (k === 'save') openBlob(blob, b); else if (k === 'in') setZoom(zoom * 1.25); else if (k === 'out') setZoom(zoom / 1.25);
-      else if (k === 'hl') setMark(!hlOn); else if (k === 'note') addNote(); else if (k === 'mine') setMine(!mineOn);
+      else if (k === 'find') setFind(!findOn); else if (k === 'dofind') runFind(); else if (k === 'hl') setMark(!hlOn); else if (k === 'note') addNote(); else if (k === 'mine') setMine(!mineOn);
       else if (k === 'goto') { setMine(false); pgs[+a.dataset.p - 1].scrollIntoView(); } });
     function setMark(on) { hlOn = on; el.classList.toggle('hlon', on); el.querySelector('[data-a="hl"]').classList.toggle('on', on); }
     try {
@@ -572,7 +578,50 @@ window.__initBooks = function (api) {
     function drop(n) { const x = live.get(n); live.delete(n); if (x) { try { x.task.cancel(); } catch (e) {} x.cv.width = 0; x.cv.remove(); } }
     const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) draw1(e.target); for (const n of [...live.keys()]) if (Math.abs(n - cur) > 4) drop(n); }, { root: sc, rootMargin: '150% 0px' });
     rd.io = io; size(); pgs.forEach(p => io.observe(p));
-    function setZoom(z) { z = Math.max(1, Math.min(4, z)); if (z === zoom || mineOn) return; const keep = cur; zoom = z; [...live.keys()].forEach(drop); size(); pgs[keep - 1].scrollIntoView(); io.disconnect(); pgs.forEach(p => io.observe(p)); }
+    function setZoom(z) { z = Math.max(1, Math.min(5, z)); if (z === zoom || mineOn) return; const keep = cur; zoom = z; [...live.keys()].forEach(drop); size(); pgs[keep - 1].scrollIntoView(); io.disconnect(); pgs.forEach(p => io.observe(p)); }
+
+    // --- pinch to zoom inside the reader (the browser's own page zoom is switched off here)
+    function setZoomAt(z, cx, cy) { z = Math.max(1, Math.min(5, z)); if (Math.abs(z - zoom) < 0.01 || mineOn) return; const ry = (sc.scrollTop + cy) / Math.max(1, sc.scrollHeight), rx = (sc.scrollLeft + cx) / Math.max(1, sc.scrollWidth); zoom = z; [...live.keys()].forEach(drop); size(); sc.scrollTop = ry * sc.scrollHeight - cy; sc.scrollLeft = rx * sc.scrollWidth - cx; io.disconnect(); pgs.forEach(p => io.observe(p)); }
+    let pz = null, pzBusy = false; const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    sc.addEventListener('touchstart', e => { if (hlOn || e.touches.length !== 2) { pz = null; return; } pz = { d: tdist(e.touches), z: zoom }; }, { passive: true });
+    sc.addEventListener('touchmove', e => { if (!pz || e.touches.length !== 2) return; e.preventDefault(); if (pzBusy) return; const nz = Math.max(1, Math.min(5, pz.z * tdist(e.touches) / pz.d)); if (Math.abs(nz - zoom) / zoom < 0.12) return; pzBusy = true; const r = sc.getBoundingClientRect(); setZoomAt(nz, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top); setTimeout(() => pzBusy = false, 120); }, { passive: false });
+    sc.addEventListener('touchend', e => { if (e.touches.length < 2) pz = null; });
+    ['gesturestart', 'gesturechange'].forEach(t => el.addEventListener(t, e => e.preventDefault()));
+    // --- search the book's own text (works for books that have a text layer; scanned pages cannot be searched)
+    const fpanel = el.querySelector('.pv-find'), finp = fpanel.querySelector('input'), fst = fpanel.querySelector('.fs'), flist = fpanel.querySelector('.fl');
+    let findOn = false, ptext = new Map(), fjob = 0, fhits = new Map();
+    function setFind(on) { findOn = on; fpanel.hidden = !on; el.querySelector('[data-a="find"]').classList.toggle('on', on); if (on) setTimeout(() => finp.focus(), 50); }
+    async function pageText(n) {
+      if (ptext.has(n)) return ptext.get(n);
+      const page = await pdf.getPage(n), tc = await page.getTextContent(), v = page.getViewport({ scale: 1 }); let s = '', map = [];
+      for (const it of tc.items) { if (!it.str) continue; map.push({ at: s.length, it }); s += it.str + ' '; }
+      const o = { s, low: s.toLowerCase(), map, w: v.width, h: v.height }; ptext.set(n, o); return o;
+    }
+    async function runFind() {
+      const q = finp.value.trim().toLowerCase(); flist.innerHTML = ''; fhits = new Map(); if (q.length < 2) { fst.textContent = 'Type at least 2 letters.'; return; }
+      const job = ++fjob; let hits = 0, noText = 0; const cap = 300;
+      for (let n = 1; n <= pdf.numPages; n++) {
+        if (job !== fjob || !alive()) return;
+        const t = await pageText(n); if (!t.s.trim()) noText++;
+        if (n === 12 && noText === 12) { fst.textContent = 'This book has no searchable text (it is a scan), so searching is not possible.'; return; }
+        let i = t.low.indexOf(q), k = 0;
+        while (i >= 0 && k < 3 && hits < cap) { const a = Math.max(0, i - 40), b = Math.min(t.s.length, i + q.length + 60); const row = document.createElement('div'); row.className = 'fr'; row.dataset.n = n; row.dataset.i = i;
+          row.innerHTML = '<b>p.' + n + '</b> ' + esc((a ? '…' : '') + t.s.slice(a, i)) + '<mark>' + esc(t.s.slice(i, i + q.length)) + '</mark>' + esc(t.s.slice(i + q.length, b) + (b < t.s.length ? '…' : '')); flist.appendChild(row);
+          (fhits.get(n) || fhits.set(n, []).get(n)).push(i); hits++; k++; i = t.low.indexOf(q, i + q.length); }
+        if (n % 20 === 0 || n === pdf.numPages) fst.textContent = (hits >= cap ? cap + '+ matches' : hits + ' match' + (hits === 1 ? '' : 'es')) + ' · searched ' + n + ' / ' + pdf.numPages + ' pages';
+        if (hits >= cap) { fst.textContent = cap + '+ matches (showing the first ' + cap + '). Narrow your search.'; return; }
+      }
+      fst.textContent = hits ? hits + ' match' + (hits === 1 ? '' : 'es') + ' in the whole book' : 'Nothing found. (If the book is a scan, its text cannot be searched.)';
+    }
+    finp.addEventListener('keydown', e => { if (e.key === 'Enter') runFind(); });
+    flist.addEventListener('click', async e => {
+      const r = e.target.closest('.fr'); if (!r) return; const n = +r.dataset.n, i = +r.dataset.i, q = finp.value.trim().length;
+      if (mineOn) setMine(false); pgs[n - 1].scrollIntoView(); fpanel.hidden = true; el.querySelector('[data-a="find"]').classList.remove('on'); findOn = false;
+      const t = await pageText(n), div = pgs[n - 1]; div.querySelectorAll('.fh').forEach(x => x.remove());
+      for (const j of fhits.get(n) || [i]) { const m = t.map.filter(x => x.at <= j).pop(); if (!m) continue; const it = m.it, f = it.transform[5], bx = document.createElement('div'); bx.className = 'fh';
+        bx.style.cssText = `left:${it.transform[4] / t.w * 100}%;top:${(t.h - f - it.height * 0.85) / t.h * 100}%;width:${Math.max(it.width, 8) / t.w * 100}%;height:${it.height * 1.15 / t.h * 100}%`; div.appendChild(bx); }
+      setTimeout(() => div.querySelectorAll('.fh').forEach(x => x.remove()), 20000);
+    });
     let tick; sc.addEventListener('scroll', () => { if (tick) return; tick = requestAnimationFrame(() => { tick = 0; const mid = sc.scrollTop + sc.clientHeight / 3; let lo = 0, hi = pgs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (pgs[m].offsetTop <= mid) lo = m; else hi = m - 1; }
       if (cur !== lo + 1) { cur = lo + 1; if (document.activeElement !== inp) inp.value = cur; doc.page = cur; save(45000); } }); });
     inp.addEventListener('change', () => { const n = Math.max(1, Math.min(pdf.numPages, +inp.value || 1)); if (mineOn) setMine(false); pgs[n - 1].scrollIntoView(); inp.blur(); });
