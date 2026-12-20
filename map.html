@@ -330,7 +330,7 @@ function stateCard(s,inS,peaks){
   openSheet()}
 function select(f,fly=true){
   S.sel=f.id;S.top=null;const hl=new Set([f.id]);(f.links||[]).forEach(l=>byId[l.to]&&hl.add(l.to));
-  if(f.cat==='river'||f.cat==='canal'){F.forEach(g=>{if(g.parent===f.id&&g.cat==='river')hl.add(g.id);if(g.cat==='confluence'&&(g.links||[]).some(l=>l.to===f.id))hl.add(g.id)});if(f.parent&&byId[f.parent]&&byId[f.parent].cat==='river')hl.add(f.parent)}
+  if(f.cat==='river'||f.cat==='canal'){const k1=F.filter(g=>g.parent===f.id&&g.cat==='river');k1.forEach(g=>hl.add(g.id));F.forEach(g=>{if(g.cat==='river'&&k1.some(q=>q.id===g.parent))hl.add(g.id)});F.forEach(g=>{if(g.cat==='confluence'&&(g.links||[]).some(l=>hl.has(l.to)&&(l.to===f.id||byId[l.to]&&byId[l.to].parent===f.id)))hl.add(g.id)});if(f.parent&&byId[f.parent]&&byId[f.parent].cat==='river')hl.add(f.parent)}
   if(f.cat==='range'||f.cat==='hills'){const kids=F.filter(g=>g.parent===f.id);kids.forEach(k=>hl.add(k.id));const top=kids.filter(k=>k.cat==='peak'&&k.elev).sort((a,b)=>b.elev-a.elev)[0];S.top=top||null;if(top)hl.add(top.id)}
   S.hl=hl;S.layers.add(f.cat);if(f.cat==='river')S.layers.add('source');
   detail(f);openSheet();applyAll();if(fly){const b=bbOf(f,hl);if(b)flyTo(b,.22)}}
