@@ -130,7 +130,7 @@ function draw(f){
     const p=el('path',{d:f.d,fill:'none',stroke:COL[f.cat],'stroke-width':w,'stroke-dasharray':f.cat==='canal'?'6 4':'','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},gR);f.els.push(p);
     const h=el('path',{d:f.d,fill:'none',stroke:'transparent','stroke-width':16,'vector-effect':'non-scaling-stroke',class:'hit','data-id':f.id},gR);f.els.push(h);
     if(f.lx!=null){const g=el('g',{class:'pt hit','data-id':f.id,'data-x':f.lx,'data-y':f.ly},gP);const t=el('text',{class:'t river','text-anchor':'middle'},g);f.lab=t;f.pg=g;f.noIcon=true;f.els.push(g);setLabel(f)}
-    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');f.srcg=g}
+    if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');const st=el('text',{class:'t river','text-anchor':'start',x:10,y:4},g);st.textContent='Source of '+f.n+(f.src_name?' \u2014 '+f.src_name.replace(/^(rises|originates|origin|source|starts|emerges)( in| at| from| near| is)?\s*/i,'').split(/\s+(?:Called|Also|called|also)\b/)[0].replace(/\s*\([^)]*\)/g,'').slice(0,44):'');st.style.display='none';f.srcg=g;f.srct=st}
     return}
   if(f.cat==='range'||f.cat==='hills'){
     const col=f.cat==='range'?'#c79b6a':'#9fc67f';
@@ -180,7 +180,7 @@ function declutter(){
   const rel=vb.k/fitK;
   const minRel=f=>{switch(f.cat){case 'peak':return f.elev>=8000?0.9:f.elev>=7600?1.7:3.2;case 'pass':return 2.6;case 'hills':return 2.4;case 'range':return 1.3;case 'plateau':return 0.7;case 'river':return f.order>=3?0:f.order===2?1.8:3.2;case 'town':return 3.2;default:return 2.4}};
   const lit=f=>S.sel===f.id||(S.hl&&S.hl.has(f.id)&&S.hl.size<400)||(S.quiz&&S.quiz.pool.has(f.id));
-  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg)f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||S.sel===f.id?'':'none'});
+  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg){f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||S.sel===f.id?'':'none';if(f.srct)f.srct.style.display=(S.sel===f.id)?'':'none'}});
   const items=F.filter(f=>f.pg&&f.lod);
   M.states.forEach(s=>{if(s._lab.style.display!=='none')items.push({id:s.id,pg:s._lab,lab:s._t,state:true,noIcon:true,nameOn:true,rank:4,cat:'state'})});
   const pri=f=>(S.sel===f.id?1e9:S.hl&&S.hl.has(f.id)?1e7:0)+(f.rank||0)+(f.cat==='peak'?(f.elev||0)/50:0);
