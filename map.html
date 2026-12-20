@@ -69,7 +69,7 @@ a{color:#7cc4ff}
 <body><div id="app">
 <div id="top">
   <div class="row"><div class="tabs" id="tabs"><div class="tab on" data-m="explore">Explore</div><div class="tab" data-m="find">Find it</div><div class="tab" data-m="type">Type</div><div class="tab" data-m="reveal">Reveal</div></div></div>
-  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><div class="pill" id="bDetail">Said 15+</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
+  <div class="row"><div class="pill" id="bLayers">&#9776; Layers</div><div class="pill" id="bArea">&#9906; Study area</div><div class="pill" id="bDetail">All</div><input id="search" placeholder="Search a place or alias" autocomplete="off"></div>
 </div>
 <div id="sres"></div>
 <div id="mapwrap">
@@ -93,7 +93,7 @@ const el=(t,a={},p=null)=>{const e=document.createElementNS(NS,t);for(const k in
 const F=M.features,byId={};F.forEach(f=>byId[f.id]=f);
 const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#4db3ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3',confluence:'#7ee0ff'};
 const LAYERS=[['state','States','region'],['river','Rivers','river'],['confluence','Confluences (where rivers meet)','confluence'],['source','River sources','source'],['canal','Canals','canal'],['range','Mountain ranges','range'],['hills','Hills','hills'],['peak','Peaks','peak'],['pass','Passes','pass'],['plateau','Plateaus, plains, valleys','plateau'],['glacier','Glaciers','glacier'],['lake','Lakes','lake'],['dam','Dams & barrages','dam'],['town','Towns','town'],['park','National parks','park'],['island','Islands','island']];
-let S={only:null,onlyCats:null,onlyFocus:null,minM:15,hiddenIds:new Set(),undo:[],redo:[],mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
+let S={only:null,onlyCats:null,onlyFocus:null,minM:1,hiddenIds:new Set(),undo:[],redo:[],mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
 LAYERS.forEach(l=>S.names[l[0]]=true);
 const svg=$('#map'),world=$('#world'),defs=$('#defs-paths');
 let gC,gS,gA,gR,gK,gP,gM;
@@ -177,7 +177,7 @@ function apply(){
   document.querySelectorAll('.mk .ic').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${inv})`));
   {const RF=12,k=vb.k,rw=svg.clientWidth,rh=svg.clientHeight;
    F.forEach(f=>{if(!f.rvl)return;
-    const on=f.visible&&S.names.river!==false&&!(S.quiz&&S.quiz.pool.has(f.id)&&!S.quiz.shown.has(f.id));
+    const relz=vb.k/fitK,need=f.order>=3?0.9:f.order===2?1.8:3,on=f.visible&&S.names.river!==false&&(relz>=need||isLit(f))&&!(S.quiz&&S.quiz.pool.has(f.id)&&!S.quiz.shown.has(f.id));
     if(!on){f.rvl.forEach(t=>t.style.display='none');return}
     const P=f.pts,n=P.length;let lo=-1,hi=-1;
     for(let i=0;i<n;i++){const x=P[i][0]*k+vb.x,y=P[i][1]*k+vb.y;if(x>0&&x<rw&&y>0&&y<rh){if(lo<0)lo=i;hi=i}}
