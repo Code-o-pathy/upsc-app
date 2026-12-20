@@ -84,9 +84,9 @@ function __mapBoot(M){
 const W=M.w,H=M.h,$=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 const el=(t,a={},p=null)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const F=M.features,byId={};F.forEach(f=>byId[f.id]=f);
-const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#58b4ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3'};
-const LAYERS=[['state','States','region'],['river','Rivers','river'],['source','River sources','source'],['canal','Canals','canal'],['range','Mountain ranges','range'],['hills','Hills','hills'],['peak','Peaks','peak'],['pass','Passes','pass'],['plateau','Plateaus, plains, valleys','plateau'],['glacier','Glaciers','glacier'],['lake','Lakes','lake'],['dam','Dams & barrages','dam'],['town','Towns','town'],['park','National parks','park'],['island','Islands','island']];
-let S={mode:'explore',layers:new Set(['state','river','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
+const COL={peak:'#ffd166',range:'#d9b184',hills:'#a8cf86',pass:'#ff9f68',river:'#58b4ff',canal:'#8fe3d2',plateau:'#c3a7e0',glacier:'#d6efff',lake:'#6fd3ff',dam:'#8fe3d2',town:'#e9eff5',park:'#7fd08a',island:'#e9eff5',source:'#58b4ff',state:'#c7d6e3',confluence:'#7ee0ff'};
+const LAYERS=[['state','States','region'],['river','Rivers','river'],['confluence','Confluences (where rivers meet)','confluence'],['source','River sources','source'],['canal','Canals','canal'],['range','Mountain ranges','range'],['hills','Hills','hills'],['peak','Peaks','peak'],['pass','Passes','pass'],['plateau','Plateaus, plains, valleys','plateau'],['glacier','Glaciers','glacier'],['lake','Lakes','lake'],['dam','Dams & barrages','dam'],['town','Towns','town'],['park','National parks','park'],['island','Islands','island']];
+let S={mode:'explore',layers:new Set(['state','river','confluence','source','range','hills','peak','pass','plateau','glacier','lake','dam']),names:{},focusState:null,sel:null,hl:null,area:null,showElev:true,checkMode:'enter',quiz:null,weak:JSON.parse(localStorage.getItem('imap_weak')||'{}')};
 LAYERS.forEach(l=>S.names[l[0]]=true);
 const svg=$('#map'),world=$('#world'),defs=$('#defs-paths');
 let gC,gS,gA,gR,gK,gP,gM;
@@ -97,6 +97,7 @@ const ICON={
  plateau:'M-9,6 L-6,-4 L6,-4 L9,6 Z',glacier:'M0,-8 L5.5,0 L0,8 L-5.5,0 Z',lake:'M0,-7 C6.5,0 6.5,6.5 0,6.5 C-6.5,6.5 -6.5,0 0,-7 Z',
  dam:'M-8,-5 H8 V6 H-8 Z',town:'M-4.5,-4.5 H4.5 V4.5 H-4.5 Z',park:'M0,-8 L6,2 H2.5 L6,7 H-6 L-2.5,2 H-6 Z',island:'M-6.5,5 Q0,-8 6.5,5 Z',source:'M0,-5 a5,5 0 1,0 .01,0 Z',canal:'M-7,0 H7'};
 function icon(g,cat){
+  if(cat==='confluence'){const d='M-7,-8 L0,0 L7,-8 M0,0 L0,9';el('path',{d,fill:'none',stroke:'#0a121a','stroke-width':4.8,'stroke-linecap':'round','stroke-linejoin':'round'},g);el('path',{d,fill:'none',stroke:COL.confluence,'stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'},g);el('circle',{cx:0,cy:0,r:2.6,fill:'#fff',stroke:'#0a121a','stroke-width':1},g);return}
   if(cat==='pass'){const d='M-7,-8 Q-2,0 -7,8 M7,-8 Q2,0 7,8';el('path',{d,fill:'none',stroke:'#0a121a','stroke-width':4.6,'stroke-linecap':'round'},g);el('path',{d,fill:'none',stroke:COL.pass,'stroke-width':2.4,'stroke-linecap':'round'},g);return}
   const fill=cat==='source'?'#0e1620':COL[cat]||'#fff';
   el('path',{d:ICON[cat]||ICON.town,fill:cat==='canal'?'none':fill,stroke:cat==='source'?COL.source:'#0a121a','stroke-width':cat==='source'?2:1.3,'stroke-linejoin':'round'},g);
@@ -178,7 +179,7 @@ function declutter(){
   const k=vb.k,boxes=[];const R=(x,y,w,h)=>[x,y,x+w,y+h];
   const hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
   const rel=vb.k/fitK;
-  const minRel=f=>{switch(f.cat){case 'peak':return f.elev>=8000?0.9:f.elev>=7600?1.7:3.2;case 'pass':return 2.6;case 'hills':return 2.4;case 'range':return 1.3;case 'plateau':return 0.7;case 'river':return f.order>=3?0:f.order===2?1.8:3.2;case 'town':return 3.2;default:return 2.4}};
+  const minRel=f=>{switch(f.cat){case 'peak':return f.elev>=8000?0.9:f.elev>=7600?1.7:3.2;case 'pass':return 2.6;case 'hills':return 2.4;case 'range':return 1.3;case 'plateau':return 0.7;case 'river':return f.order>=3?0:f.order===2?1.8:3.2;case 'town':return 3.2;case 'confluence':return f.named?1.8:3.4;default:return 2.4}};
   const lit=f=>S.sel===f.id||(S.hl&&S.hl.has(f.id)&&S.hl.size<400)||(S.quiz&&S.quiz.pool.has(f.id));
   F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg){f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||S.sel===f.id?'':'none';if(f.srct)f.srct.style.display=(S.sel===f.id)?'':'none'}});
   const items=F.filter(f=>f.pg&&f.lod);
@@ -277,6 +278,7 @@ function bbOf(f,set){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=g=>{const b=g.b
 function systemOf(f){let r=f;const seen=new Set();while(r.parent&&byId[r.parent]&&byId[r.parent].cat==='river'&&!seen.has(r.id)){seen.add(r.id);r=byId[r.parent]}
   const set=new Set();(function add(x){if(set.has(x.id))return;set.add(x.id);F.forEach(g=>{if(g.parent===x.id&&['river','canal','dam','glacier','lake'].includes(g.cat))add(g)})})(r);
   [...set].forEach(i=>(byId[i].links||[]).forEach(l=>{const g=byId[l.to];if(g&&['glacier','dam','lake','canal'].includes(g.cat))set.add(g.id)}));
+  F.forEach(g=>{if(g.cat==='confluence'&&(g.links||[]).some(l=>set.has(l.to)))set.add(g.id)});
   return {set,name:r.n,root:r}}
 function detail(f){
   const L=LAYERS.find(l=>l[0]===f.cat);const man=f.man?' \u00b7 man-made':'';
