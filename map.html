@@ -137,7 +137,7 @@ function draw(f){
     const hl=el('path',{d:f.d,fill:'none',stroke:'#ffc247','stroke-width':w+7,opacity:.5,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke',class:'halo'},gR);f.halos.push(hl);f.els.push(hl);
     const p=el('path',{d:f.d,fill:'none',stroke:COL[f.cat],'stroke-width':w,'stroke-dasharray':f.cat==='canal'?'6 4':'','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},gR);f.els.push(p);
     const h=el('path',{d:f.d,fill:'none',stroke:'transparent','stroke-width':16,'vector-effect':'non-scaling-stroke',class:'hit','data-id':f.id},gR);f.els.push(h);
-    if(f.pts&&f.pts.length>1){el('path',{id:'rv-'+f.id,d:f.d},defs);f.rvl=[];
+    if(f.pts&&f.pts.length>1){el('path',{id:'rv-'+f.id,d:f.d},defs);el('path',{id:'rvr-'+f.id,d:'M'+f.pts.slice().reverse().map(p=>p[0]+','+p[1]).join(' L')},defs);f.rvl=[];
       for(let i=0;i<8;i++){const tx=el('text',{class:'rvt'},gK);const tp=el('textPath',{href:'#rv-'+f.id,startOffset:'50%'},tx);tp.textContent=f.n;tx.style.display='none';f.rvl.push(tx);f.els.push(tx)}
       const c=[0];for(let i=1;i<f.pts.length;i++)c.push(c[i-1]+Math.hypot(f.pts[i][0]-f.pts[i-1][0],f.pts[i][1]-f.pts[i-1][1]));f.plen=c[c.length-1]||1;f.pf=c.map(v=>v/f.plen)}
     if(f.src_pt&&f.cat==='river'){const g=el('g',{class:'pt','data-id':f.id,'data-x':f.src_pt[0],'data-y':f.src_pt[1]},gP);icon(g,'source');const st=el('text',{class:'t river','text-anchor':'start',x:10,y:4},g);st.textContent=(f.dist&&byId[f.parent]?'Leaves '+byId[f.parent].n:(f.src_far&&f.src_by?'Map line starts here. Real source: '+f.src_by:'Source of '+f.n+(f.src_by?': '+f.src_by:''))+(f.src_note?' ('+f.src_note+')':''));st.style.display='none';f.srcg=g;f.srct=st}
@@ -186,7 +186,9 @@ function apply(){
     let cnt=Math.min(8,Math.floor(visPx/(est+170)));if(cnt<1&&visPx>=est*1.15)cnt=1;
     f.rvl.forEach((t,j)=>{if(j>=cnt){t.style.display='none';return}
       const off=f.pf[lo]+(j+0.5)/cnt*(f.pf[hi]-f.pf[lo]);
-      t.style.display='';t.setAttribute('font-size',RF/k);t.setAttribute('dy',-RF*0.4/k);t.style.strokeWidth=(2.6/k)+'px';t.firstChild.setAttribute('startOffset',(off*100).toFixed(2)+'%')})})}
+      let ii=0;while(ii<f.pf.length-2&&f.pf[ii+1]<off)ii++;const dx=f.pts[Math.min(ii+1,f.pts.length-1)][0]-f.pts[Math.max(ii-1,0)][0],back=dx<0;
+      t.style.display='';t.setAttribute('font-size',RF/k);t.setAttribute('dy',back?RF*0.95/k:-RF*0.4/k);t.style.strokeWidth=(2.6/k)+'px';
+      t.firstChild.setAttribute('href',(back?'#rvr-':'#rv-')+f.id);t.firstChild.setAttribute('startOffset',((back?1-off:off)*100).toFixed(2)+'%')})})}
   {const RF=12,k=vb.k,rw=svg.clientWidth,rh=svg.clientHeight;
    F.forEach(f=>{if(!f.rtext)return;const sm=f.crest.samples,n=sm.length-1;let lo=-1,hi=-1;
     for(let i=0;i<=n;i++){const x=sm[i][0]*k+vb.x,y=sm[i][1]*k+vb.y;if(x>0&&x<rw&&y>0&&y<rh){if(lo<0)lo=i;hi=i}}
@@ -203,7 +205,7 @@ function declutter(){
   const rel=vb.k/fitK;
   const minRel=f=>{switch(f.cat){case 'peak':return f.elev>=8000?0.9:f.elev>=7600?1.7:3.2;case 'pass':return 2.6;case 'hills':return 2.4;case 'range':return 1.3;case 'plateau':return 0.7;case 'river':return f.order>=3?0:f.order===2?1.8:3.2;case 'town':return 3.2;case 'confluence':return f.named?1.8:99;default:return 2.4}};
   const lit=isLit;
-  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg){f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||isFocus(f)?'':'none';if(f.srct)f.srct.style.display=(isFocus(f)||rel>=4.5)?'':'none'}
+  F.forEach(f=>{const vis=f.visible&&(rel>=minRel(f)||lit(f));f.lod=vis;if(f.pg)f.pg.style.display=vis?'':'none';if(f.srcg){f.srcg.style.display=(f.visible&&S.layers.has('source')&&(rel>=3.2||lit(f)))||isFocus(f)?'':'none';if(f.srct)f.srct.style.display=(isFocus(f)||rel>=10)?'':'none'}
     if(f.mouthg)f.mouthg.style.display=(isFocus(f)&&f.visible)?'':'none'});
   const items=F.filter(f=>f.pg&&f.lod);
   M.states.forEach(s=>{if(s._lab.style.display!=='none')items.push({id:s.id,pg:s._lab,lab:s._t,state:true,noIcon:true,nameOn:true,rank:4,cat:'state'})});
