@@ -259,6 +259,24 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  .tabs.sub{flex-wrap:nowrap}.tabs.sub button{padding:5px 13px}
  .viz-root:not(.mdetail) #detail{border-top:6px solid var(--surface-2)}
 }
+/* year range slider (By PYQs) */
+.yrange{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center}
+.yrange .yl{color:var(--text-primary);font-weight:700;font-variant-numeric:tabular-nums;min-width:128px}
+.yrange .ytr{position:relative;height:32px;min-width:0}
+.yrange .ytr::before,.yrange .yfill{content:"";position:absolute;top:14px;height:4px;border-radius:2px}
+.yrange .ytr::before{left:0;right:0;background:var(--border)}
+.yrange .yfill{background:var(--accent)}.yrange.one .yfill{opacity:.35}
+.viz-root.reading .yctl,.viz-root.reading #filtbtn{display:none}
+.yrange input{position:absolute;inset:0;width:100%;height:32px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;touch-action:pan-y}
+.yrange input::-webkit-slider-runnable-track{background:none;height:32px}
+.yrange input::-moz-range-track{background:none;height:32px}
+.yrange input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:24px;height:24px;margin-top:4px;border-radius:50%;background:var(--accent);border:3px solid var(--surface-1);box-shadow:0 0 0 1px var(--accent);cursor:grab;touch-action:none}
+.yrange input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--accent);border:3px solid var(--surface-1);box-shadow:0 0 0 1px var(--accent);cursor:grab;touch-action:none}
+.yrange input:focus-visible{outline:none}
+.yrange input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent)}
+.yrange input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--accent)}
+@media (max-width:760px){.yrange{grid-template-columns:1fr auto}.yrange .ytr{grid-row:2;grid-column:1/-1}}
+@media (max-width:640px){.rbar #ryear{flex:1 1 55%}.rbar #rbt,.rbar #rorder{flex:1 1 40%;min-width:0}}
 </style>
 </head>
 <body>
@@ -274,7 +292,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
  </div>
  <div class="xhits" id="xhits" hidden></div>
  <div class="hrow filters">
- <div class="ctl">Years <select id="y0"></select>–<select id="y1"></select></div>
+ <div class="ctl yctl">Years <select id="y0"></select>–<select id="y1"></select></div>
  <div class="ctl">Sort <select id="sort"><option value="syl">Syllabus order</option><option value="cnt">Most asked</option><option value="up">Rising first</option><option value="down">Falling first</option></select></div>
  <button class="iconbtn" id="expand">Expand all</button>
  </div>
@@ -1145,6 +1163,31 @@ function renderDetail() {
 }
 
 // ---------- read-all mode ----------
+// year range slider: two handles over one track; the label and count follow the drag, the list redraws on release
+let yrPer = {}, yrT = 0;
+const yrPos = (i, n) => { const p = n > 1 ? i / (n - 1) : 0; return `calc(12px + (100% - 24px) * ${p})`; };
+const yrLabel = (a, b) => a === b ? `Year ${a}` : `Years ${a}–${b}`;
+function yrHtml(ys, full) {
+  const n = ys.length; if (n < 2) return '';
+  const a = Math.max(0, ys.indexOf(st.y0)), b = ys.indexOf(st.y1) < 0 ? n - 1 : ys.indexOf(st.y1);
+  const inp = (id, v, l, z) => `<input type="range" id="${id}" min="0" max="${n - 1}" step="1" value="${v}" aria-label="${l}" aria-valuetext="${ys[v]}" style="z-index:${z}">`;
+  return `<div class="yrange${st.rYear === 'all' ? '' : ' one'}"><span class="yl" id="yrl">${st.rYear === 'all' ? yrLabel(st.y0, st.y1) : 'Only ' + st.rYear}</span><div class="ytr"><i class="yfill" id="yrf" style="left:${yrPos(a, n)};right:${yrPos(n - 1 - b, n)}"></i>${inp('yr0', a, 'First year', a > (n - 1) / 2 ? 3 : 1)}${inp('yr1', b, 'Last year', 2)}</div><button class="iconbtn" id="yrall" ${full && st.rYear === 'all' ? 'disabled' : ''} title="Show every year, ${ys[0]} to ${ys[n - 1]}">All years</button></div>`;
+}
+function yrApply(focusId) {
+  $('#y0').value = st.y0; $('#y1').value = st.y1; st.rYear = 'all'; renderTree(); renderDetail(); $('#detail').scrollTop = 0;
+  if (focusId && $('#' + focusId)) $('#' + focusId).focus({ preventScroll: true });
+}
+$('#detail').addEventListener('input', e => {
+  const id = e.target.id; if (id !== 'yr0' && id !== 'yr1') return;
+  clearTimeout(yrT); e.target.closest('.yrange').classList.remove('one');
+  const ys = EX[st.tab].years, n = ys.length, A = $('#yr0'), B = $('#yr1');
+  // a handle dragged past the other one pushes it along
+  if (+A.value > +B.value) { if (id === 'yr0') B.value = A.value; else A.value = B.value; }
+  const a = +A.value, b = +B.value; st.y0 = ys[a]; st.y1 = ys[b];
+  A.setAttribute('aria-valuetext', ys[a]); B.setAttribute('aria-valuetext', ys[b]); A.style.zIndex = a > (n - 1) / 2 ? 3 : 1;
+  $('#yrl').textContent = yrLabel(ys[a], ys[b]); $('#yrf').style.left = yrPos(a, n); $('#yrf').style.right = yrPos(n - 1 - b, n);
+  let k = 0; for (let i = a; i <= b; i++) k += yrPer[ys[i]] || 0; $('#rcount').textContent = k + (k === 1 ? ' question' : ' questions');
+});
 function readerHtml() {
   const E = EX[st.tab];
   const ys = yearsInRange();
@@ -1164,18 +1207,21 @@ function readerHtml() {
     list = cur ? cur.children : null;
   }
   headSel += st.rHead ? '<button class="iconbtn rclr" id="rclr" title="Clear the heading filter">Clear</button>' : ''; headSel += '</div>';
-  const yearSel = `<select id="ryear">${opt('all', `All years (${st.y0}–${st.y1})`, st.rYear)}${ys.slice().reverse().map(y => opt(y, y, st.rYear)).join('')}</select>`;
+  const AY = E.years, full = st.y0 === AY[0] && st.y1 === AY[AY.length - 1];
+  const yearSel = `<select id="ryear">${opt('all', `${full ? 'All years' : 'Selected years'} (${st.y0 === st.y1 ? st.y0 : st.y0 + '–' + st.y1})`, st.rYear)}${ys.slice().reverse().map(y => opt(y, y, st.rYear)).join('')}</select>`;
   const hasBt = !!E.ex.bt; if (!hasBt) st.rBt = '';
   const btSel = hasBt ? `<select id="rbt" title="Past-paper check: what earlier papers already covered">${opt('', 'All grades', st.rBt)}${opt('cov', 'Covered (repeat + basics)', st.rBt)}${opt('repeat', 'Repeat', st.rBt)}${opt('basics', 'Basics', st.rBt)}${opt('none', 'Not covered', st.rBt)}</select>` : '';
   const pool = st.rHead ? [...E.qset[st.rHead]].map(id => E.qById[id]) : E.ex.questions;
-  const qs = pool.filter(q => q.year >= st.y0 && q.year <= st.y1 && (st.rYear === 'all' || q.year === +st.rYear) && matchQ(q) && (!st.rBt || (q.bt && (st.rBt === 'cov' ? q.bt.l !== 'none' : q.bt.l === st.rBt))));
+  const okQ = q => matchQ(q) && (!st.rBt || (q.bt && (st.rBt === 'cov' ? q.bt.l !== 'none' : q.bt.l === st.rBt)));
+  yrPer = {}; for (const q of pool) if (okQ(q)) yrPer[q.year] = (yrPer[q.year] || 0) + 1;
+  const qs = pool.filter(q => q.year >= st.y0 && q.year <= st.y1 && (st.rYear === 'all' || q.year === +st.rYear) && okQ(q));
   qs.sort((a, b) => (st.rOrder === 'old' ? a.year - b.year : b.year - a.year) || a.paper.localeCompare(b.paper) || (parseFloat(a.qno) || 999) - (parseFloat(b.qno) || 999) || String(a.qno).localeCompare(String(b.qno)));
   const yi = st.rYear === 'all' ? -1 : ys.indexOf(+st.rYear);
-  let h = `<div id="reader"><div class="rbar">
+  let h = `<div id="reader"><div class="rbar">${yrHtml(AY, full)}
     <button class="iconbtn" id="rprev" ${yi <= 0 ? 'disabled' : ''} title="Previous year">‹</button>${yearSel}<button class="iconbtn" id="rnext" ${yi < 0 || yi >= ys.length - 1 ? 'disabled' : ''} title="Next year">›</button>
     ${headSel}
     ${btSel}<select id="rorder">${opt('new', 'Newest first', st.rOrder)}${opt('old', 'Oldest first', st.rOrder)}</select>
-    <b style="color:var(--text-primary);margin-left:auto">${qs.length} question${qs.length === 1 ? '' : 's'}</b></div>`;
+    <b id="rcount" style="color:var(--text-primary);margin-left:auto">${qs.length} question${qs.length === 1 ? '' : 's'}</b></div>`;
   if (hasBt && st.rYear !== 'all' && E.ex.bt[st.rYear]) h += `<div class="btsum"><div class="ttl">Past-paper check, ${st.rYear}: marks' worth of questions that earlier papers already covered</div>${Object.entries(E.ex.bt[st.rYear]).map(([p, v]) => `<div class="btrow"><span>${esc(p)}</span>${btBar(v)}<span class="cnt">${v.coveredM} / ${v.full}</span></div>`).join('')}${BTLEG}</div>`;
   if (!qs.length) h += '<div class="empty">No questions for this selection.</div>';
   let cy = null, cp = null, pp = null, i = 0;
@@ -1186,13 +1232,14 @@ function readerHtml() {
   return h + '</div>';
 }
 function setMode(m) {
-  st.mode = m; document.querySelector('main').classList.toggle('read', m !== 'tree');
+  st.mode = m; $('.viz-root').classList.toggle('reading', m === 'read'); document.querySelector('main').classList.toggle('read', m !== 'tree');
   document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('#expand').style.display = $('#sort').parentNode.style.display = m !== 'tree' ? 'none' : '';
   render();
 }
 $('#mode').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
 $('#detail').addEventListener('change', e => {
+  if (e.target.id === 'yr0' || e.target.id === 'yr1') { const id = e.target.id, tab = st.tab; clearTimeout(yrT); yrT = setTimeout(() => { if (st.tab === tab && st.mode === 'read') yrApply(id); }, 200); return; }
   if (e.target.id === 'ryear') st.rYear = e.target.value === 'all' ? 'all' : +e.target.value;
   else if (e.target.classList.contains('rlev')) st.rHead = e.target.value || e.target.dataset.parent || '';
   else if (e.target.id === 'rorder') st.rOrder = e.target.value;
@@ -1202,6 +1249,7 @@ $('#detail').addEventListener('change', e => {
   renderDetail(); $('#detail').scrollTop = 0;
 });
 $('#detail').addEventListener('click', e => {
+  if (e.target.id === 'yrall') { const ys = EX[st.tab].years; st.y0 = ys[0]; st.y1 = ys[ys.length - 1]; yrApply(); return; }
   if (e.target.id === 'rprev' || e.target.id === 'rnext') {
     const ys = yearsInRange(); const i = ys.indexOf(+st.rYear) + (e.target.id === 'rnext' ? 1 : -1);
     if (ys[i]) { st.rYear = ys[i]; renderDetail(); $('#detail').scrollTop = 0; }
